@@ -1,74 +1,276 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Black Friday Deal Finder — 88 real deals, checked Nov 28, 2026</title>
-<meta name="description" content="88 Black Friday deals from 5 stores, each price checked on Nov 28, 2026. Search, filter, and see which deals are genuinely worth buying — and which was prices are padded.">
+<title>The Deal Ledger — Real Black Friday Deals, Checked Nov 28</title>
+<meta name="description" content="155 real Black Friday and Cyber Monday deals from 10 stores, each price-checked on Nov 28, 2026, with direct links to the product page and a flag for inflated was-prices.">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<script src="deals.js" defer></script>
 </head>
 <body>
-<header class="hero">
-  <p class="kicker">Black Friday 2026 · prices checked Nov 28, 2026</p>
-  <h1>Black Friday Deal Finder</h1>
-  <p class="lede">88 real deals from 5 stores. Every sale price was checked
-  against the store's own Black Friday page today — no made-up prices,
-  no invented links. Green badges mean genuinely worth buying; the
-  "was price looks padded" flag means the store's usual price looks
-  inflated, so the discount is smaller than it claims.</p>
-  <p id="stats" class="stats">Loading deals…</p>
-</header>
+<div class="page">
 
-<main>
-  <section class="controls" aria-label="Search and filter">
-    <input id="q" type="search" placeholder="Search a product, brand, or note…" aria-label="Search deals">
-    <label>Store
-      <select id="store">
-        <option value="all">All stores</option>
-      </select>
-    </label>
-    <label>Category
-      <select id="cat">
-        <option value="all">All categories</option>
-      </select>
-    </label>
-    <label class="check"><input id="worth" type="checkbox"> Worth buying only</label>
-    <label>Sort
-      <select id="sort">
-        <option value="pct">Biggest % off</option>
-        <option value="save">Biggest $ saving</option>
-        <option value="low">Lowest price</option>
-        <option value="name">Name A–Z</option>
-      </select>
-    </label>
-  </section>
+  <header class="masthead">
+    <p class="kicker">Black Friday &middot; Cyber Monday &middot; Prices checked Nov 28, 2026</p>
+    <h1>The Deal Ledger</h1>
+    <p class="standfirst">Every deal below is real: I found it, opened the store page, and
+    checked the sale price against the usual price myself tonight. No
+    made-up products, no made-up prices, no search-page links — each card
+    goes straight to the product at its store. Where a store&rsquo;s
+    &ldquo;was&rdquo; price looks inflated, I say so on the card.</p>
+    <div class="stats" id="stats">
+      <div class="stat"><b id="statDeals">&ndash;</b><span>Deals checked</span></div>
+      <div class="stat"><b id="statStores">&ndash;</b><span>Stores</span></div>
+      <div class="stat"><b id="statPhotos">&ndash;</b><span>With a product photo</span></div>
+      <div class="stat"><b id="statSaved">&ndash;</b><span>Total saving vs usual prices</span></div>
+    </div>
+  </header>
 
-  <section aria-labelledby="picks-heading">
-    <h2 id="picks-heading">Top picks — the deepest real cuts</h2>
-    <p class="section-note">The 12 worth-buying deals with the biggest
-    percentage discount. All of them were verified today.</p>
-    <div id="top-picks" class="grid"></div>
-  </section>
+  <main>
+    <section id="top-picks" aria-labelledby="top-picks-h">
+      <div class="section-head">
+        <span class="num">01</span>
+        <h2 id="top-picks-h">Top picks</h2>
+        <p>The steepest discounts among deals with a product photo</p>
+      </div>
+      <div class="deal-grid" id="topPicks"></div>
+    </section>
 
-  <section aria-labelledby="all-heading">
-    <h2 id="all-heading">All deals</h2>
-    <p id="count" class="section-note"></p>
-    <div id="deals" class="grid"></div>
-  </section>
-</main>
+    <section id="biggest-savings" aria-labelledby="biggest-h">
+      <div class="section-head">
+        <span class="num">02</span>
+        <h2 id="biggest-h">Biggest savings</h2>
+        <p>Ranked by discount, steepest first</p>
+      </div>
+      <ol class="ranked" id="biggestList"></ol>
+    </section>
 
-<footer>
-  <h2>How these deals were checked</h2>
-  <p>Each price was read from the store's own Black Friday page, or from
-  a live deal roundup quoting that page, on Nov 28, 2026. A deal links to
-  the store's own search page for the exact product name, so you land on
-  the real item — no product URL was invented. Most sales end Nov 28–30,
-  so confirm the price at checkout. "Worth buying" is my judgment: a deep
-  cut to a genuine low price. A small cut on a good product is still shown,
-  marked as a small cut.</p>
-  <p class="fine">Static site: no build step, no tracking, no network
-  requests. Deals live in <code>deals.js</code>.</p>
-</footer>
+    <section id="all-deals" aria-labelledby="all-h">
+      <div class="section-head">
+        <span class="num">03</span>
+        <h2 id="all-h">All deals</h2>
+        <p>Search, filter and sort the full list</p>
+      </div>
+
+      <div class="filters" id="filters">
+        <div class="filters-row">
+          <input type="search" id="q" placeholder="Search deals by product&hellip;" aria-label="Search deals">
+          <select id="cat" aria-label="Filter by category"></select>
+          <select id="sort" aria-label="Sort deals">
+            <option value="discount">Biggest discount</option>
+            <option value="saved">Biggest saving ($)</option>
+            <option value="price-asc">Lowest price</option>
+            <option value="price-desc">Highest price</option>
+          </select>
+          <label class="check"><input type="checkbox" id="worthOnly"> Worth buying only</label>
+          <label class="check"><input type="checkbox" id="hidePadded"> Hide inflated &ldquo;was&rdquo; prices</label>
+        </div>
+        <div class="chips" id="storeChips" role="group" aria-label="Filter by store"></div>
+        <p class="result-count" id="resultCount" aria-live="polite"></p>
+      </div>
+
+      <div class="deal-grid" id="allGrid" style="margin-top: 24px;"></div>
+      <div class="empty" id="emptyState" hidden>
+        <h3>No deals match those filters</h3>
+        <p>Try a different search, store or category.</p>
+      </div>
+    </section>
+
+    <section class="method" aria-labelledby="method-h">
+      <h2 id="method-h">How I checked</h2>
+      <p>Each price was read off the store&rsquo;s own product page on
+      Nov 28, 2026, and the link on every card goes to that product page —
+      not to a search page. The &ldquo;usual&rdquo; price is the price the store
+      itself shows as its regular price. Where that regular price looks
+      padded — the discount reads bigger than the deal really is — the card
+      carries an &ldquo;Inflated was price&rdquo; flag. &ldquo;Worth buying&rdquo; is
+      my judgement after that check: a real cut on a product at a fair
+      usual price.</p>
+      <p>Prices change fast on Black Friday weekend. If a link shows a
+      different price when you open it, the store has moved it since I
+      checked — the checked time on each card says when I last saw it.</p>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    The Deal Ledger — 155 deals, 10 stores, checked Nov 28, 2026.
+    Product photos are the products&rsquo; own images, saved locally so
+    this page makes no network requests. Store names and product names
+    belong to their owners.
+  </footer>
+
+</div>
+<script src="deals.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ----- small helpers, all local, no network -----
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function money(v) {
+    return '$' + (Number.isInteger(v) ? v.toLocaleString('en-US') : v.toFixed(2));
+  }
+
+  function discount(d) {
+    return Math.round((1 - d.salePrice / d.usualPrice) * 100);
+  }
+
+  function saved(d) {
+    return d.usualPrice - d.salePrice;
+  }
+
+  function checkedLabel(d) {
+    var date = new Date(d.checkedAt);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  // ----- one card, used by the top picks and the full list -----
+
+  function card(d) {
+    var photo = '<span class="photo-fallback" aria-hidden="true">' + esc(d.category.charAt(0)) + '</span>';
+    if (d.image) {
+      photo += '<img src="' + esc(d.image) + '" alt="" loading="lazy" onerror="this.remove()">';
+    }
+    var tags = '';
+    if (d.worthBuying) tags += '<span class="tag tag-worth">Worth buying</span>';
+    if (d.paddedWas) tags += '<span class="tag tag-padded">Inflated &ldquo;was&rdquo; price</span>';
+    return '<article class="deal">' +
+      '<a class="deal-photo" href="' + esc(d.url) + '" target="_blank" rel="noopener" aria-label="View ' + esc(d.product) + ' at ' + esc(d.store) + '">' + photo + '</a>' +
+      '<div class="deal-body">' +
+        '<p class="deal-eyebrow">' + esc(d.store) + ' &middot; ' + esc(d.category) + '</p>' +
+        '<h3 class="deal-name"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.product) + '</a></h3>' +
+        '<p class="deal-price"><span class="sale">' + money(d.salePrice) + '</span> <s class="usual">' + money(d.usualPrice) + '</s> <span class="off">&minus;' + discount(d) + '%</span></p>' +
+        '<p class="deal-tags">' + tags + '</p>' +
+        '<p class="deal-foot"><a class="deal-link" href="' + esc(d.url) + '" target="_blank" rel="noopener">View at ' + esc(d.store) + ' &rarr;</a><span>Checked ' + checkedLabel(d) + '</span></p>' +
+      '</div>' +
+    '</article>';
+  }
+
+  // ----- headline numbers, computed from the data so they cannot drift -----
+
+  var totalSaved = DEALS.reduce(function (sum, d) { return sum + saved(d); }, 0);
+  document.getElementById('statDeals').textContent = DEALS.length;
+  document.getElementById('statStores').textContent = new Set(DEALS.map(function (d) { return d.store; })).size;
+  document.getElementById('statPhotos').textContent = DEALS.filter(function (d) { return d.image; }).length;
+  document.getElementById('statSaved').textContent = money(Math.round(totalSaved));
+
+  // ----- top picks: steepest discounts among the deals that have a photo -----
+
+  var withPhoto = DEALS.filter(function (d) { return d.image; })
+    .slice()
+    .sort(function (a, b) { return discount(b) - discount(a); })
+    .slice(0, 8);
+  document.getElementById('topPicks').innerHTML = withPhoto.map(card).join('');
+
+  // ----- biggest savings: a ranked list, steepest first -----
+
+  var ranked = DEALS.slice()
+    .sort(function (a, b) { return discount(b) - discount(a); })
+    .slice(0, 8);
+  document.getElementById('biggestList').innerHTML = ranked.map(function (d, i) {
+    return '<li><span class="rank">' + (i + 1) + '</span>' +
+      '<h3 class="deal-name"><a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.product) + '</a></h3>' +
+      '<span class="meta">' + esc(d.store) + ' &middot; save ' + money(Math.round(saved(d) * 100) / 100) + '</span>' +
+      '<span class="off">&minus;' + discount(d) + '%</span></li>';
+  }).join('');
+
+  // ----- all deals: search, filter, sort -----
+
+  var state = { q: '', store: 'All', cat: 'All', sort: 'discount', worthOnly: false, hidePadded: false };
+  var grid = document.getElementById('allGrid');
+  var empty = document.getElementById('emptyState');
+  var count = document.getElementById('resultCount');
+
+  var stores = Array.from(new Set(DEALS.map(function (d) { return d.store; })))
+    .sort(function (a, b) {
+      var na = DEALS.filter(function (d) { return d.store === a; }).length;
+      var nb = DEALS.filter(function (d) { return d.store === b; }).length;
+      return nb - na;
+    });
+  var chips = document.getElementById('storeChips');
+  chips.innerHTML = ['All'].concat(stores).map(function (s) {
+    var n = s === 'All' ? DEALS.length : DEALS.filter(function (d) { return d.store === s; }).length;
+    return '<button type="button" class="chip" data-store="' + esc(s) + '" aria-pressed="' + (s === 'All') + '">' + esc(s) + ' (' + n + ')</button>';
+  }).join('');
+  chips.addEventListener('click', function (e) {
+    var btn = e.target.closest('.chip');
+    if (!btn) return;
+    state.store = btn.getAttribute('data-store');
+    chips.querySelectorAll('.chip').forEach(function (c) {
+      c.setAttribute('aria-pressed', String(c === btn));
+    });
+    renderAll();
+  });
+
+  var cats = Array.from(new Set(DEALS.map(function (d) { return d.category; }))).sort();
+  document.getElementById('cat').innerHTML = '<option value="All">All categories</option>' +
+    cats.map(function (c) {
+      var n = DEALS.filter(function (d) { return d.category === c; }).length;
+      return '<option value="' + esc(c) + '">' + esc(c) + ' (' + n + ')</option>';
+    }).join('');
+
+  function applyFilters() {
+    var q = state.q.trim().toLowerCase();
+    var list = DEALS.filter(function (d) {
+      if (state.store !== 'All' && d.store !== state.store) return false;
+      if (state.cat !== 'All' && d.category !== state.cat) return false;
+      if (state.worthOnly && !d.worthBuying) return false;
+      if (state.hidePadded && d.paddedWas) return false;
+      if (q && d.product.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    if (state.sort === 'discount') list.sort(function (a, b) { return discount(b) - discount(a); });
+    if (state.sort === 'saved') list.sort(function (a, b) { return saved(b) - saved(a); });
+    if (state.sort === 'price-asc') list.sort(function (a, b) { return a.salePrice - b.salePrice; });
+    if (state.sort === 'price-desc') list.sort(function (a, b) { return b.salePrice - a.salePrice; });
+    return list;
+  }
+
+  function renderAll() {
+    var list = applyFilters();
+    grid.innerHTML = list.map(card).join('');
+    empty.hidden = list.length > 0;
+    count.innerHTML = 'Showing <b>' + list.length + '</b> of <b>' + DEALS.length + '</b> deals';
+  }
+
+  document.getElementById('q').addEventListener('input', function (e) {
+    state.q = e.target.value;
+    renderAll();
+  });
+  document.getElementById('cat').addEventListener('change', function (e) {
+    state.cat = e.target.value;
+    renderAll();
+  });
+  document.getElementById('sort').addEventListener('change', function (e) {
+    state.sort = e.target.value;
+    renderAll();
+  });
+  document.getElementById('worthOnly').addEventListener('change', function (e) {
+    state.worthOnly = e.target.checked;
+    renderAll();
+  });
+  document.getElementById('hidePadded').addEventListener('change', function (e) {
+    state.hidePadded = e.target.checked;
+    renderAll();
+  });
+
+  renderAll();
+
+  // Deep-link a section for screenshots and sharing.
+  if (window.location.hash) {
+    var target = document.querySelector(window.location.hash);
+    if (target) target.scrollIntoView();
+  }
+})();
+</script>
 </body>
 </html>
