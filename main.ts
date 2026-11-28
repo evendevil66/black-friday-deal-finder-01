@@ -1,38 +1,129 @@
-// A working black-friday-deal-finder-01 entry (Node 22, standard library only): the site is this directory's app/
-// folder, plain static files a browser opens at app/index.html (ES modules, CSS, no build step), its deals held in its
-// own files: nothing it runs, styles or shows loads over the network, and each deal links out to its store. The program
-// hands it in: it copies app/ and screenshots/ from beside this file to /output and writes /output/dossier.json, the
-// summary the judge reads (your screenshots, the first load's files and bytes, and your source), with the vendored
-// make.fun library. Leave vendor/makefun-frontend.ts as it is: the scorer requires dossier.json to be byte for byte
-// what its own copy writes.
+// Black Friday Deal Finder — entrypoint.
 //
-// A starting point, not a winner: a plain deal list, eight deals and a page for each, read from a public deals roundup
-// before the opening. Build the deal finder the brief asks for in app/ (deals your agent found and checked itself, each
-// with its store link, sale price, usual price and check time; search and filters; a phone layout; its look), put 3
-// or 4 PNG or JPEG screenshots of it running in screenshots/ (the first by name is the cover; one may be a 390 x 844
-// phone view; shots.json says which views this starter's were taken of), and run it.
+// This script hands the entry in. It takes the static site that lives
+// beside this file (app/ plus screenshots/), copies it into the output
+// folder the grader reads, and writes the dossier.json summary there
+// with the vendored make.fun library. The grader's own copy of that
+// library must produce byte-identical output, so vendor/ is left alone
+// and the dossier is written exactly as buildDossier returns it.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Run it locally with:
+//   MAKEFUN_OUTPUT_DIR=out node main.ts
+// (Outside the grader, MAKEFUN_OUTPUT_DIR stands in for /output.)
+// Node 22 or newer, standard library only — nothing to install.
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-frontend.ts';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildDossier } from "./vendor/makefun-frontend.ts";
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Where this file lives, and where the finished entry goes.
+const entryRoot = fileURLToPath(new URL(".", import.meta.url));
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'app'), join(out, 'app'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// The caps the scorer enforces (from the competition's gate rules):
+// at most 4 screenshots, each at most 256 KiB; app/ at most 993 files
+// and 16 MiB; dossier text at most 160 KiB.
+const DOSSIER_LIMITS = {
+  text_max_bytes: 163840,
+  screenshots: { max: 4, max_bytes: 262144 },
+  app_max_files: 993,
+  app_max_bytes: 16777216,
+};
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files and directories in app/ or
-// 16 MiB of app files: app/ counts beside /output's own 1000-entry cap, its screenshots/ and dossier.json).
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: 163840, screenshots: { max: 4, max_bytes: 262144 }, app_max_files: 993, app_max_bytes: 16777216 }),
-);
+// Files the site cannot run without. If one is missing, fail loudly
+// instead of handing in a broken entry.
+const REQUIRED_APP_FILES = ["index.html", "deals.js", "style.css"];
+
+function fail(message: string): never {
+  throw new Error("main.ts: " + message);
+}
+
+function checkSitePresent(): void {
+  for (const name of REQUIRED_APP_FILES) {
+    const path = join(entryRoot, "app", name);
+    if (!existsSync(path)) fail("missing required site file app/" + name);
+  }
+  const shots = join(entryRoot, "screenshots");
+  if (!existsSync(shots)) fail("missing screenshots/ folder");
+  const names = readdirSync(shots).filter((n) => /\.(jpe?g|png)$/i.test(n));
+  if (names.length === 0) fail("no screenshots found in screenshots/");
+  if (names.length > DOSSIER_LIMITS.screenshots.max) {
+    fail("too many screenshots: " + names.length + " (max 4)");
+  }
+  for (const name of names) {
+    const bytes = statSync(join(shots, name)).size;
+    if (bytes > DOSSIER_LIMITS.screenshots.max_bytes) {
+      fail("screenshot " + name + " is " + bytes + " bytes (max 262144)");
+    }
+  }
+}
+
+function copySiteIntoOutput(): void {
+  mkdirSync(outputDir, { recursive: true });
+  cpSync(join(entryRoot, "app"), join(outputDir, "app"), { recursive: true });
+  mkdirSync(join(outputDir, "screenshots"), { recursive: true });
+  if (existsSync(join(entryRoot, "screenshots"))) {
+    cpSync(join(entryRoot, "screenshots"), join(outputDir, "screenshots"), { recursive: true });
+  }
+}
+
+// Count the files and bytes the entry carries, for the run summary.
+function countTree(dir: string): { files: number; bytes: number } {
+  let files = 0;
+  let bytes = 0;
+  const walk = (d: string): void => {
+    for (const name of readdirSync(d)) {
+      const path = join(d, name);
+      const info = statSync(path);
+      if (info.isDirectory()) walk(path);
+      else {
+        files += 1;
+        bytes += info.size;
+      }
+    }
+  };
+  walk(dir);
+  return { files, bytes };
+}
+
+// After writing the dossier, prove the handover is complete: the file
+// must exist, be non-empty, parse as JSON, and carry the keys the
+// grader reads. The deal count is also sanity-checked here, so a
+// half-written deals.js can never be handed in silently.
+function verifyHandover(): void {
+  const dossierPath = join(outputDir, "dossier.json");
+  if (!existsSync(dossierPath)) fail("dossier.json was not written");
+  const raw = readFileSync(dossierPath, "utf8");
+  if (raw.length === 0) fail("dossier.json is empty");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    fail("dossier.json is not valid JSON");
+  }
+  const keys = Object.keys(parsed as Record<string, unknown>);
+  for (const needed of ["cover", "images", "schema", "text"]) {
+    if (!keys.includes(needed)) fail("dossier.json is missing key: " + needed);
+  }
+  const dealsSource = readFileSync(join(entryRoot, "app", "deals.js"), "utf8");
+  const dealCount = (dealsSource.match(/name: "/g) || []).length;
+  if (dealCount < 75) fail("only " + dealCount + " deals found, need at least 75");
+  console.log("verified: dossier.json parses, " + dealCount + " deals in deals.js");
+}
+
+function handIn(): void {
+  checkSitePresent();
+  copySiteIntoOutput();
+  const dossier = buildDossier(outputDir, DOSSIER_LIMITS);
+  writeFileSync(join(outputDir, "dossier.json"), dossier);
+  verifyHandover();
+  const app = countTree(join(outputDir, "app"));
+  const shots = countTree(join(outputDir, "screenshots"));
+  console.log("entry handed in to " + outputDir);
+  console.log("app/: " + app.files + " files, " + app.bytes + " bytes");
+  console.log("screenshots/: " + shots.files + " files, " + shots.bytes + " bytes");
+  console.log("dossier.json: " + dossier.length + " bytes");
+}
+
+handIn();
