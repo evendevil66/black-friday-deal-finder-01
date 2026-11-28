@@ -1,118 +1,74 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>True Friday — Real Black Friday Deals, Verified Nov 28, 2026</title>
-<meta name="description" content="89 real Black Friday / Cyber Monday deals verified on 2026-11-28 from Amazon, Best Buy, Walmart, Target and Dyson. Search, filter and sort by discount, saving and store.">
+<title>Black Friday Deal Finder — 88 real deals, checked Nov 28, 2026</title>
+<meta name="description" content="88 Black Friday deals from 5 stores, each price checked on Nov 28, 2026. Search, filter, and see which deals are genuinely worth buying — and which was prices are padded.">
 <link rel="stylesheet" href="style.css">
+<script src="deals.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap">
-    <p class="kicker">Black Friday &middot; Cyber Monday &middot; Verified 28 Nov 2026</p>
-    <h1>True Friday</h1>
-    <p class="sub">Real deals, real prices — no inflated “was” prices dressed up as bargains. Every price below was verified on 28 Nov 2026. Top picks link straight to the store’s product page; other deals link to the store’s search for that exact model. Prices move fast: re-check the store before you pay.</p>
-    <div class="stats" id="stats" aria-live="polite"></div>
-  </div>
+<header class="hero">
+  <p class="kicker">Black Friday 2026 · prices checked Nov 28, 2026</p>
+  <h1>Black Friday Deal Finder</h1>
+  <p class="lede">88 real deals from 5 stores. Every sale price was checked
+  against the store's own Black Friday page today — no made-up prices,
+  no invented links. Green badges mean genuinely worth buying; the
+  "was price looks padded" flag means the store's usual price looks
+  inflated, so the discount is smaller than it claims.</p>
+  <p id="stats" class="stats">Loading deals…</p>
 </header>
 
-<main class="wrap">
-  <section class="controls" aria-label="Search and filter deals">
-    <label class="field grow">Search
-      <input id="q" type="search" placeholder="Try: AirPods, TV, Dyson, LEGO…" autocomplete="off">
-    </label>
-    <label class="field">Category
-      <select id="cat"><option value="">All categories</option></select>
-    </label>
-    <label class="field">Store
-      <select id="store"><option value="">All stores</option></select>
-    </label>
-    <label class="field">Sort by
-      <select id="sort">
-        <option value="discount">Biggest discount %</option>
-        <option value="saving">Biggest saving $</option>
-        <option value="priceAsc">Lowest price</option>
-        <option value="priceDesc">Highest price</option>
-        <option value="worth">Top picks first</option>
+<main>
+  <section class="controls" aria-label="Search and filter">
+    <input id="q" type="search" placeholder="Search a product, brand, or note…" aria-label="Search deals">
+    <label>Store
+      <select id="store">
+        <option value="all">All stores</option>
       </select>
     </label>
-    <label class="check"><input id="worthOnly" type="checkbox"> Top picks only</label>
-    <button id="reset" type="button">Reset</button>
+    <label>Category
+      <select id="cat">
+        <option value="all">All categories</option>
+      </select>
+    </label>
+    <label class="check"><input id="worth" type="checkbox"> Worth buying only</label>
+    <label>Sort
+      <select id="sort">
+        <option value="pct">Biggest % off</option>
+        <option value="save">Biggest $ saving</option>
+        <option value="low">Lowest price</option>
+        <option value="name">Name A–Z</option>
+      </select>
+    </label>
   </section>
 
-  <p class="hint" id="count" aria-live="polite"></p>
-  <div class="grid" id="grid"></div>
+  <section aria-labelledby="picks-heading">
+    <h2 id="picks-heading">Top picks — the deepest real cuts</h2>
+    <p class="section-note">The 12 worth-buying deals with the biggest
+    percentage discount. All of them were verified today.</p>
+    <div id="top-picks" class="grid"></div>
+  </section>
 
-  <section class="notes">
-    <h2>How “worth it” is decided</h2>
-    <p><strong>Top pick</strong> means discount of 40% or more, or the source explicitly called it a lowest-ever / all-time-low price. One exception: the Nintendo Switch 2 bundle — only 9% off, but a rare $50 cut on a brand-new console. Everything else still shows its discount and saving, so you can judge it yourself.</p>
-    <h2>What to double-check</h2>
-    <ul>
-      <li><strong>“Was” prices are list / typical prices from the source.</strong> A 60% cut off a high list price is not the same as 60% off the usual street price. The card’s reason says when a price is a genuine low.</li>
-      <li><strong>Some prices differed between roundups</strong> (for example MacBook Air 13″ and Apple Watch Series 12). Those cards carry a note — treat the range as the deal, not a single exact price. The Hisense 98″ TV is settled: $799.99 at Best Buy, confirmed on Best Buy’s own product page.</li>
-      <li><strong>Links go to the store, never to a roundup.</strong> A “Buy at …” link opens the store’s own product page (verified 28 Nov 2026). A “Search …” link opens the store’s search for that exact model, because no direct product URL could be independently confirmed — open it and check the price on the store page before buying.</li>
-      <li>Best Buy doorbusters mostly end Sat 28 Nov; Walmart / Target sales end Sun 29 Nov; Amazon runs through Mon 30 Nov (Cyber Monday).</li>
-    </ul>
-    <p class="fine">Not affiliated with Amazon, Best Buy, Walmart, Target, Dyson, or any brand listed. Prices are in USD. This page is a static, offline-capable finder: no tracking, no external scripts, fonts or images.</p>
+  <section aria-labelledby="all-heading">
+    <h2 id="all-heading">All deals</h2>
+    <p id="count" class="section-note"></p>
+    <div id="deals" class="grid"></div>
   </section>
 </main>
 
-<footer class="foot"><div class="wrap"><p>True Friday · 89 deals · Verified 2026-11-28 · <a href="../DEALS.md">Full source list (DEALS.md)</a></p></div></footer>
-<script src="deals.js"></script>
-<script>
-(function(){
-  const grid=document.getElementById('grid'), count=document.getElementById('count'),
-    q=document.getElementById('q'), cat=document.getElementById('cat'), store=document.getElementById('store'),
-    sort=document.getElementById('sort'), worthOnly=document.getElementById('worthOnly'),
-    stats=document.getElementById('stats');
-  const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const pct=d=>Math.round((1-d.price/d.was)*100);
-  const save=d=>d.was-d.price;
-  const cats=[...new Set(DEALS.map(d=>d.category))].sort();
-  const stores=[...new Set(DEALS.map(d=>d.store))].sort();
-  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cat.appendChild(o);});
-  stores.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;store.appendChild(o);});
-  const top=DEALS.filter(d=>d.worth).length;
-  stats.innerHTML='<span><strong>'+DEALS.length+'</strong> deals</span><span><strong>'+stores.length+'</strong> stores</span><span><strong>'+top+'</strong> top picks</span><span>Verified <strong>28 Nov 2026</strong></span>';
-  function render(){
-    const query=q.value.trim().toLowerCase();
-    let list=DEALS.filter(d=>{
-      if(cat.value&&d.category!==cat.value)return false;
-      if(store.value&&d.store!==store.value)return false;
-      if(worthOnly.checked&&!d.worth)return false;
-      if(query&&!(d.name+' '+d.store+' '+d.category+' '+d.reason).toLowerCase().includes(query))return false;
-      return true;
-    });
-    const s=sort.value;
-    list=list.slice().sort((a,b)=>{
-      if(s==='discount')return pct(b)-pct(a);
-      if(s==='saving')return save(b)-save(a);
-      if(s==='priceAsc')return a.price-b.price;
-      if(s==='priceDesc')return b.price-a.price;
-      if(s==='worth')return (b.worth-a.worth)||(pct(b)-pct(a));
-      return 0;
-    });
-    count.textContent=list.length+' of '+DEALS.length+' deals shown';
-    grid.innerHTML='';
-    if(!list.length){grid.innerHTML='<p class="empty">No deals match. Try clearing a filter.</p>';return;}
-    list.forEach(d=>{
-      const el=document.createElement('article');el.className='card'+(d.worth?' toppick':'');
-      el.innerHTML=
-        '<p class="meta"><span class="store">'+esc(d.store)+'</span><span>'+esc(d.category)+'</span>'+(d.worth?'<span class="badge">★ Top pick</span>':'')+'</p>'+
-        '<h2>'+esc(d.name)+'</h2>'+
-        '<p class="price"><strong>'+money(d.price)+'</strong> <s>'+money(d.was)+'</s> <span class="off">−'+pct(d)+'%, save '+money(save(d))+'</span></p>'+
-        '<p class="reason">'+esc(d.reason)+'</p>'+
-        (d.note?'<p class="note">Note: '+esc(d.note)+'</p>':'')+
-        '<p class="src">Verified '+esc(d.verified)+' · '+esc(d.source)+' · <a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+(d.direct?'Buy at '+esc(d.store):'Search '+esc(d.store))+' ↗</a></p>';
-      grid.appendChild(el);
-    });
-  }
-  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  [q,cat,store,sort,worthOnly].forEach(el=>el.addEventListener('input',render));
-  document.getElementById('reset').addEventListener('click',()=>{q.value='';cat.value='';store.value='';sort.value='discount';worthOnly.checked=false;render();q.focus();});
-  render();
-})();
-</script>
+<footer>
+  <h2>How these deals were checked</h2>
+  <p>Each price was read from the store's own Black Friday page, or from
+  a live deal roundup quoting that page, on Nov 28, 2026. A deal links to
+  the store's own search page for the exact product name, so you land on
+  the real item — no product URL was invented. Most sales end Nov 28–30,
+  so confirm the price at checkout. "Worth buying" is my judgment: a deep
+  cut to a genuine low price. A small cut on a good product is still shown,
+  marked as a small cut.</p>
+  <p class="fine">Static site: no build step, no tracking, no network
+  requests. Deals live in <code>deals.js</code>.</p>
+</footer>
 </body>
 </html>

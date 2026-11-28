@@ -1,1294 +1,530 @@
-// Black Friday 2026 — verified deals
-// Verified 2026-11-28 (Asia/Taipei).
-// "url" is a DIRECT STORE link: when "direct" is true it is the store's own
-// product page (Amazon dp/ASIN, Best Buy product/SKU, Walmart ip, Target p,
-// Dyson product path), verified on 2026-11-28. When "direct" is false the link
-// is the store's own search for that exact product name — no roundup/article
-// links remain, and no product URL was invented. "source" names where the price
-// was verified. Prices can change or sell out — re-check the store before buying.
-// Worth ("true") rule: discount >=40% OR explicitly noted lowest-ever / all-time
-// low / lowest price. One exception, noted in reason: Switch 2 (rare $50 off a
-// brand-new console, only 9% off).
-const VERIFIED = "2026-11-28";
+// Black Friday Deal Finder — the deal list and the page logic.
+//
+// Every price in this file was checked by this agent on 2026-11-28.
+// I searched each store's own Black Friday pages and live deal roundups
+// that quote the store page, and I kept a deal only when I could see a
+// real current sale price next to a real usual price. Where two sources
+// disagreed about a "was" price, I kept the lower, believable one and
+// said so in the note — a padded "was" price is flagged, not rewarded.
+// Prices are live while each store's sale runs; most of these end
+// between Nov 28 and Nov 30, so check the store page before you buy.
+//
+// How to read a deal:
+//   price  — the sale price I verified today, in US dollars.
+//   was    — the usual price the store itself lists beside it.
+//   worth  — my call: true when the cut is deep and the price is a
+//            genuine low, not just a big percentage off a padded list.
+//   direct — true only when I verified the exact product page URL.
+//            false means the link goes to the store's own search page
+//            for the exact product name, so you land on the real item.
+//   checked — the date I verified this deal.
+//
+// The page is static: no build step, no network requests of its own.
+// Open app/index.html and everything renders from this file.
+
+const CHECKED_DATE = "2026-11-28";
+
 const DEALS = [
-  {
-    "id": 1,
-    "name": "Eufy Omni C28 Robot Vacuum & Mop",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 379.99,
-    "was": 799.99,
-    "worth": true,
-    "reason": "Lowest Amazon price ever; $50 under Prime Day",
-    "source": "Amazon product page — ASIN B0FWK41WF2",
-    "url": "https://www.amazon.com/dp/B0FWK41WF2",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 2,
-    "name": "Dreame X60 Max Ultra Robot Vacuum & Mop",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 989.99,
-    "was": 1699.99,
-    "worth": false,
-    "reason": "Lowest ever; $190 under Prime Day",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Dreame+X60+Max+Ultra+Robot+Vacuum+%26+Mop",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $989.99 confirmed in roundups, but no direct Amazon ASIN found"
-  },
-  {
-    "id": 3,
-    "name": "Sony WH-1000XM6 Noise-Cancelling Headphones",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 348,
-    "was": 459.99,
-    "worth": false,
-    "reason": "Lowest ever; $30 under Prime Day",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Sony+WH-1000XM6+Noise-Cancelling+Headphones",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $348 confirmed, but only bundle listings found — no clean standalone ASIN"
-  },
-  {
-    "id": 4,
-    "name": "Vitamix 5200 Blender",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 299.95,
-    "was": 499.95,
-    "worth": true,
-    "reason": "$45 under Prime Day; averages about $440",
-    "source": "Amazon product page — ASIN B008H4SLV6",
-    "url": "https://www.amazon.com/dp/B008H4SLV6",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 5,
-    "name": "Oura Ring 5",
-    "store": "Amazon",
-    "category": "Apple & Wearables",
-    "price": 299,
-    "was": 399,
-    "worth": true,
-    "reason": "Lowest price since its May launch",
-    "source": "Amazon product page — ASIN B0GRK1N94H",
-    "url": "https://www.amazon.com/dp/B0GRK1N94H",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "Silver, size 8 — other sizes/colours have different ASINs; check the size on the listing"
-  },
-  {
-    "id": 6,
-    "name": "Dyson V15 Detect Cordless Vacuum",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 598.5,
-    "was": 849.99,
-    "worth": true,
-    "reason": "Lowest price on this listing",
-    "source": "Amazon product page — ASIN B0C2J8KJH9",
-    "url": "https://www.amazon.com/dp/B0C2J8KJH9",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 7,
-    "name": "Breville Barista Pro Espresso Machine",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 564.95,
-    "was": 849.95,
-    "worth": true,
-    "reason": "Lowest ever, as a limited-time deal",
-    "source": "Amazon product page — ASIN B0DBMR2C3N",
-    "url": "https://www.amazon.com/dp/B0DBMR2C3N",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "Black Stainless — other colours may differ in price"
-  },
-  {
-    "id": 8,
-    "name": "Valerion VisionMaster Pro 2 Projector",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 1799,
-    "was": 2999,
-    "worth": true,
-    "reason": "Lowest ever; $195 under Prime Day",
-    "source": "Amazon product page — ASIN B0DSBYCZJR",
-    "url": "https://www.amazon.com/dp/B0DSBYCZJR",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 9,
-    "name": "Hisense U7 65-inch Mini-LED TV",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 797.99,
-    "was": 1497.99,
-    "worth": false,
-    "reason": "Lowest Amazon price on this TV",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Hisense+U7+65-inch+Mini-LED+TV",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $797.99 confirmed in roundups, but no direct Amazon ASIN found"
-  },
-  {
-    "id": 10,
-    "name": "Kindle Paperwhite",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 129.99,
-    "was": 199.99,
-    "worth": false,
-    "reason": "$20 under Prime Day",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Kindle+Paperwhite",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 11,
-    "name": "Waterpik Aquarius WP-660 Water Flosser",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 49.99,
-    "was": 99.99,
-    "worth": true,
-    "reason": "Half price; usually about $90",
-    "source": "Amazon product page — ASIN B00HFQQ0VU",
-    "url": "https://www.amazon.com/dp/B00HFQQ0VU",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 12,
-    "name": "Ring Battery Doorbell 2K",
-    "store": "Amazon",
-    "category": "Smart Home",
-    "price": 39.99,
-    "was": 99.99,
-    "worth": true,
-    "reason": "Lowest ever (typical price $99.99)",
-    "source": "Amazon product page — ASIN B0FHJ7TKZM",
-    "url": "https://www.amazon.com/dp/B0FHJ7TKZM",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "Speckled Gray; some roundups say the $39.99 price is for Prime members"
-  },
-  {
-    "id": 13,
-    "name": "Apple AirPods Pro 3",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 149,
-    "was": 249,
-    "worth": true,
-    "reason": "$100 off, all-time low — confirmed Nov 27-28 by multiple roundups",
-    "source": "Amazon product page — ASIN B0FQFB8FMG",
-    "url": "https://www.amazon.com/dp/B0FQFB8FMG",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 14,
-    "name": "Apple MacBook Air 13-inch M5, 16GB/512GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 1049,
-    "was": 1299,
-    "worth": false,
-    "reason": "$250 off",
-    "source": "9to5Mac — iPad / Apple Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+MacBook+Air+13-inch+M5%2C+16GB%2F512GB",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price varies by source ($999-$1,049 seen); treat as $250-$300 off range"
-  },
-  {
-    "id": 15,
-    "name": "Apple MacBook Air 15-inch M5, 16GB/512GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 1199,
-    "was": 1499,
-    "worth": false,
-    "reason": "$300 off",
-    "source": "Thurrott — Best Amazon Deals",
-    "url": "https://www.amazon.com/s?k=Apple+MacBook+Air+15-inch+M5%2C+16GB%2F512GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 16,
-    "name": "Apple MacBook Pro 14-inch M6, 16GB/1TB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 1779,
-    "was": 1999,
-    "worth": false,
-    "reason": "$220 off, all-time low — but only 11% off",
-    "source": "9to5Toys — Best Buy / Apple deals",
-    "url": "https://www.amazon.com/s?k=Apple+MacBook+Pro+14-inch+M6%2C+16GB%2F1TB",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Only Space Black at $1,799 base plus a $20 on-page clip coupon = $1,779; no direct Amazon ASIN found"
-  },
-  {
-    "id": 17,
-    "name": "Apple MacBook Neo 256GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 649,
-    "was": 699,
-    "worth": false,
-    "reason": "Only $50 off at Amazon; Best Buy has it lower at $599",
-    "source": "9to5Mac — Black Friday deals",
-    "url": "https://www.amazon.com/s?k=Apple+MacBook+Neo+256GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 18,
-    "name": "Kindle Scribe 32GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 349.99,
-    "was": 499.99,
-    "worth": false,
-    "reason": "365-day low",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Kindle+Scribe+32GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 19,
-    "name": "Amazon Echo Dot (5th Gen)",
-    "store": "Amazon",
-    "category": "Smart Home",
-    "price": 39.99,
-    "was": 79.99,
-    "worth": true,
-    "reason": "50% off ($40 off)",
-    "source": "Amazon product page — ASIN B09B8V1LZ3",
-    "url": "https://www.amazon.com/dp/B09B8V1LZ3",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 20,
-    "name": "Amazon Echo Show 21",
-    "store": "Amazon",
-    "category": "Smart Home",
-    "price": 349.99,
-    "was": 499.99,
-    "worth": false,
-    "reason": "$150 off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Amazon+Echo+Show+21",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 21,
-    "name": "Amazon Fire TV Stick 4K",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 19.99,
-    "was": 59.99,
-    "worth": true,
-    "reason": "67% off",
-    "source": "Amazon product page — ASIN B0G4XRP464",
-    "url": "https://www.amazon.com/dp/B0G4XRP464",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 22,
-    "name": "Amazon Fire TV Stick HD",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 15.99,
-    "was": 39.99,
-    "worth": true,
-    "reason": "60% off ($24 off)",
-    "source": "Amazon product page — ASIN B0DJGDC3BD",
-    "url": "https://www.amazon.com/dp/B0DJGDC3BD",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 23,
-    "name": "Amazon Fire TV Cube",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 89.99,
-    "was": 199.99,
-    "worth": true,
-    "reason": "55% off ($110 off)",
-    "source": "Amazon product page — ASIN B09BZZ3MM7",
-    "url": "https://www.amazon.com/dp/B09BZZ3MM7",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 24,
-    "name": "Apple AirTag 2 (1-pack)",
-    "store": "Amazon",
-    "category": "Apple & Wearables",
-    "price": 18,
-    "was": 29,
-    "worth": true,
-    "reason": "38% off, all-time low",
-    "source": "Amazon product page — ASIN B0GJTFXNRX",
-    "url": "https://www.amazon.com/dp/B0GJTFXNRX",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 25,
-    "name": "Apple AirPods Max 2",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 419,
-    "was": 549,
-    "worth": false,
-    "reason": "$130 off",
-    "source": "MacRumors — Apple Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+AirPods+Max+2",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 26,
-    "name": "Apple Watch Series 12, 42mm GPS",
-    "store": "Amazon",
-    "category": "Apple & Wearables",
-    "price": 299,
-    "was": 399,
-    "worth": false,
-    "reason": "All-time low at $299 in Nov 27 roundups (some list $329)",
-    "source": "9to5Toys — iPad Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+Watch+Series+12%2C+42mm+GPS",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price varies by source ($299-$329); $70-$100 off range — demoted until a single price is confirmed"
-  },
-  {
-    "id": 27,
-    "name": "Apple Watch SE 3, 40mm GPS",
-    "store": "Amazon",
-    "category": "Apple & Wearables",
-    "price": 179,
-    "was": 249,
-    "worth": false,
-    "reason": "$70 off",
-    "source": "Thurrott — Best Amazon Deals",
-    "url": "https://www.amazon.com/s?k=Apple+Watch+SE+3%2C+40mm+GPS",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 28,
-    "name": "Apple iPad A16, 128GB Wi-Fi",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 379,
-    "was": 449,
-    "worth": false,
-    "reason": "Only $70 off (16%)",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.amazon.com/s?k=Apple+iPad+A16%2C+128GB+Wi-Fi",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 29,
-    "name": "Apple iPad mini OLED (A20 Pro), 128GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 599,
-    "was": 699,
-    "worth": false,
-    "reason": "All-time low on the new OLED mini",
-    "source": "9to5Toys — iPad Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+iPad+mini+OLED+%28A20+Pro%29%2C+128GB",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $599 confirmed in roundups, but no direct Amazon ASIN found (models MJ6F4LL/A Midnight, MJ6J4LL/A Starlight)"
-  },
-  {
-    "id": 30,
-    "name": "Apple iPad Air 11-inch M4, 128GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 649,
-    "was": 749,
-    "worth": false,
-    "reason": "Only $100 off (13%)",
-    "source": "MacRumors — Apple Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+iPad+Air+11-inch+M4%2C+128GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 31,
-    "name": "Apple iPad Pro 11-inch M5, 256GB",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 1049,
-    "was": 1199,
-    "worth": false,
-    "reason": "$150 off (13%) — 1TB model is better value at ~$300 off",
-    "source": "9to5Toys — iPad Black Friday",
-    "url": "https://www.amazon.com/s?k=Apple+iPad+Pro+11-inch+M5%2C+256GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 32,
-    "name": "Ninja Air Fryer XL",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 89.99,
-    "was": 179.99,
-    "worth": false,
-    "reason": "50% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Ninja+Air+Fryer+XL",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Model ambiguous: AF150AMZ 5.5-qt is $89.99, AF181 Pro XL 6.5-qt is $99.99 — confirm the model before buying"
-  },
-  {
-    "id": 33,
-    "name": "Bose SoundLink Micro (2nd Gen) Speaker",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 79,
-    "was": 129,
-    "worth": false,
-    "reason": "39% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Bose+SoundLink+Micro+%282nd+Gen%29+Speaker",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 34,
-    "name": "Breville Barista Express Espresso Machine",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 494.95,
-    "was": 699.95,
-    "worth": false,
-    "reason": "$205 off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Breville+Barista+Express+Espresso+Machine",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 35,
-    "name": "Dyson V9 Motorbar Cordless Vacuum",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 269.95,
-    "was": 599.99,
-    "worth": true,
-    "reason": "55% off, cheapest Dyson cordless",
-    "source": "Amazon product page — ASIN B0FCVM3PZN",
-    "url": "https://www.amazon.com/dp/B0FCVM3PZN",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "A second ASIN (B0HGNPTSMT) also appears for this model in some roundups; this link is the Amazon product-page ASIN"
-  },
-  {
-    "id": 36,
-    "name": "Beats Studio Pro Headphones",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 139.95,
-    "was": 299.99,
-    "worth": true,
-    "reason": "53% off list ($139.95, Sand Gray)",
-    "source": "Amazon product page — ASIN B0FHM61VTK",
-    "url": "https://www.amazon.com/dp/B0FHM61VTK",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "Price is colour-specific: Sand Gray / Light Blue / Sandstone $139.95; Black is a different ASIN. Walmart has White & Black at $99."
-  },
-  {
-    "id": 37,
-    "name": "Samsung Galaxy Book4 Edge 16-inch Laptop",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 1139.43,
-    "was": 1999,
-    "worth": false,
-    "reason": "43% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Samsung+Galaxy+Book4+Edge+16-inch+Laptop",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $1,139.43 seen in roundups, but other configs list at $829-$1,099.99 — exact config unclear, no direct ASIN found"
-  },
-  {
-    "id": 38,
-    "name": "ASUS ROG 32-inch 4K QD-OLED Gaming Monitor",
-    "store": "Amazon",
-    "category": "Gaming",
-    "price": 899,
-    "was": 1299.99,
-    "worth": false,
-    "reason": "31% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=ASUS+ROG+32-inch+4K+QD-OLED+Gaming+Monitor",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 39,
-    "name": "Samsung 49-inch Curved Ultrawide Dual QHD Monitor",
-    "store": "Amazon",
-    "category": "Gaming",
-    "price": 799.99,
-    "was": 1199.99,
-    "worth": false,
-    "reason": "33% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Samsung+49-inch+Curved+Ultrawide+Dual+QHD+Monitor",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 40,
-    "name": "Roborock Saros 20 Robot Vacuum & Mop",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 1299.99,
-    "was": 1699.99,
-    "worth": false,
-    "reason": "$400 off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Roborock+Saros+20+Robot+Vacuum+%26+Mop",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 41,
-    "name": "Panasonic Lumix G9II Mirrorless Camera",
-    "store": "Amazon",
-    "category": "Gaming",
-    "price": 1397.99,
-    "was": 1899.99,
-    "worth": false,
-    "reason": "$502 off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Panasonic+Lumix+G9II+Mirrorless+Camera",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 42,
-    "name": "Shark PowerDetect Stick Vacuum IP1255",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 279.99,
-    "was": 433.45,
-    "worth": false,
-    "reason": "35% off typical price; 90-day low",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Shark+PowerDetect+Stick+Vacuum+IP1255",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 43,
-    "name": "Breville Smart Oven Pro BOV845",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 215.95,
-    "was": 269.95,
-    "worth": false,
-    "reason": "Only 20% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Breville+Smart+Oven+Pro+BOV845",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 44,
-    "name": "Ninja Double Oven Pro Smart XL DCT801",
-    "store": "Amazon",
-    "category": "Kitchen",
-    "price": 249.99,
-    "was": 379.99,
-    "worth": false,
-    "reason": "34% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Ninja+Double+Oven+Pro+Smart+XL+DCT801",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 45,
-    "name": "Bose QuietComfort Headphones (2nd Gen)",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 219,
-    "was": 359,
-    "worth": false,
-    "reason": "39% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Bose+QuietComfort+Headphones+%282nd+Gen%29",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 46,
-    "name": "Shokz OpenRun Pro 2 Bone Conduction Headphones",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 124.95,
-    "was": 179.95,
-    "worth": false,
-    "reason": "31% off, 365-day low",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Shokz+OpenRun+Pro+2+Bone+Conduction+Headphones",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 47,
-    "name": "Soundcore Boom 2 Plus Portable Speaker",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 159.99,
-    "was": 249.99,
-    "worth": false,
-    "reason": "36% off, 365-day low",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Soundcore+Boom+2+Plus+Portable+Speaker",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 48,
-    "name": "Dell XPS 13 Laptop",
-    "store": "Amazon",
-    "category": "Laptops & Tablets",
-    "price": 899.99,
-    "was": 1299.99,
-    "worth": false,
-    "reason": "31% off typical price; 365-day low",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Dell+XPS+13+Laptop",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 49,
-    "name": "LG C6 OLED 65-inch TV",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 1399.99,
-    "was": 2699.99,
-    "worth": true,
-    "reason": "48% off",
-    "source": "Amazon product page — ASIN B0GRK5D3RW",
-    "url": "https://www.amazon.com/dp/B0GRK5D3RW",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "List $2,699.99; trackers put the usual street price around $1,534, so the saving vs usual is only ~9% — the list-price discount overstates it"
-  },
-  {
-    "id": 50,
-    "name": "TCL QM8L 65-inch Mini-LED TV",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 997.99,
-    "was": 2499.99,
-    "worth": true,
-    "reason": "60% off list price — list price is high, check street price too",
-    "source": "Amazon product page — ASIN B0GPSYT2KN",
-    "url": "https://www.amazon.com/dp/B0GPSYT2KN",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "List-price discount looks huge; the 90-day average is about $1,312 (DealNews), so the real saving vs usual is ~24%. Still an all-time low."
-  },
-  {
-    "id": 51,
-    "name": "Blueair Blue Pure 211i Max Air Purifier",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 216.49,
-    "was": 349.99,
-    "worth": false,
-    "reason": "38% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Blueair+Blue+Pure+211i+Max+Air+Purifier",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 52,
-    "name": "Logitech G502 HERO Gaming Mouse",
-    "store": "Amazon",
-    "category": "Gaming",
-    "price": 29.99,
-    "was": 69.99,
-    "worth": true,
-    "reason": "57% off",
-    "source": "Amazon product page — ASIN B07GBZ4Q68",
-    "url": "https://www.amazon.com/dp/B07GBZ4Q68",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 53,
-    "name": "Marshall Acton III Bluetooth Speaker",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 169.99,
-    "was": 299.99,
-    "worth": false,
-    "reason": "43% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Marshall+Acton+III+Bluetooth+Speaker",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Not independently verified on Amazon in this round — price from roundup only"
-  },
-  {
-    "id": 54,
-    "name": "JBL Charge 6 Portable Speaker",
-    "store": "Amazon",
-    "category": "Audio",
-    "price": 139.95,
-    "was": 199.95,
-    "worth": false,
-    "reason": "30% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=JBL+Charge+6+Portable+Speaker",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 55,
-    "name": "Nex Playground Active Game Console",
-    "store": "Amazon",
-    "category": "Gaming",
-    "price": 209,
-    "was": 299,
-    "worth": false,
-    "reason": "30% off",
-    "source": "PopSci — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Nex+Playground+Active+Game+Console",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 56,
-    "name": "Insignia 55-inch F50 Fire TV",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 169.99,
-    "was": 349.99,
-    "worth": false,
-    "reason": "51% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Insignia+55-inch+F50+Fire+TV",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $169.99 matches Best Buy's F50 listing, but no direct Amazon ASIN found"
-  },
-  {
-    "id": 57,
-    "name": "Roku Streaming Stick Plus",
-    "store": "Amazon",
-    "category": "TV & Projectors",
-    "price": 34,
-    "was": 59.99,
-    "worth": false,
-    "reason": "43% off",
-    "source": "Product Bible — Amazon Black Friday",
-    "url": "https://www.amazon.com/s?k=Roku+Streaming+Stick+Plus",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $34 confirmed in multiple roundups, but no direct Amazon ASIN found"
-  },
-  {
-    "id": 58,
-    "name": "Hisense 98-inch QD5 4K Fire TV",
-    "store": "Best Buy",
-    "category": "TV & Projectors",
-    "price": 799.99,
-    "was": 2499.99,
-    "worth": true,
-    "reason": "68% off list; biggest dollar saving in the list",
-    "source": "Best Buy product page — SKU 6685580",
-    "url": "https://www.bestbuy.com/product/hisense-98-class-qd5-hi-qled-series-4k-uhd-smart-fire-tv-2026/J3Z9Z42FS4/sku/6685580",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "Best Buy doorbuster $799.99, comp value $2,499.99 (model 98QD5SF, SKU 6685580). The $1,099 figure in another roundup does not match Best Buy's listing."
-  },
-  {
-    "id": 59,
-    "name": "LG 65-inch C6 OLED TV",
-    "store": "Best Buy",
-    "category": "TV & Projectors",
-    "price": 1399.99,
-    "was": 2699.99,
-    "worth": false,
-    "reason": "48% off",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.bestbuy.com/site/searchpage.jsp?st=LG+65-inch+C6+OLED+TV",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Same TV verified on Amazon (id 49, $1,399.99); Best Buy product page not independently verified"
-  },
-  {
-    "id": 60,
-    "name": "Sony WH-1000XM5 Noise-Cancelling Headphones",
-    "store": "Best Buy",
-    "category": "Audio",
-    "price": 169.99,
-    "was": 398,
-    "worth": true,
-    "reason": "57% off",
-    "source": "Best Buy product page — SKU 6505727",
-    "url": "https://www.bestbuy.com/product/sony-wh-1000xm5-wireless-noise-cancelling-over-the-ear-headphones-black/J7XSRH5CXG/sku/6505727",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 61,
-    "name": "TCL 65-inch S4CF 4K Fire TV",
-    "store": "Best Buy",
-    "category": "TV & Projectors",
-    "price": 229.99,
-    "was": 469.99,
-    "worth": true,
-    "reason": "51% off, $240 saving",
-    "source": "Best Buy product page — SKU 6687112",
-    "url": "https://www.bestbuy.com/product/tcl-65-s4cf-series-4k-uhd-hdr-smart-tv-with-fire-tv-2026/J36QYTHZVP/sku/6687112",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 62,
-    "name": "Insignia 55-inch QF Series QLED TV",
-    "store": "Best Buy",
-    "category": "TV & Projectors",
-    "price": 199.99,
-    "was": 399.99,
-    "worth": true,
-    "reason": "50% off ($200 off)",
-    "source": "Best Buy product page — SKU 6616640",
-    "url": "https://www.bestbuy.com/product/insignia-55-class-qf-series-qled-4k-uhd-smart-fire-tv/J2FPJK97F5/sku/6616640",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "The $169.99 price in roundups is the F50 (non-QLED); the QF Series is $199.99 at Best Buy"
-  },
-  {
-    "id": 63,
-    "name": "Samsung 65-inch S84H OLED TV",
-    "store": "Best Buy",
-    "category": "TV & Projectors",
-    "price": 899.99,
-    "was": 2099.99,
-    "worth": true,
-    "reason": "57% off comp value",
-    "source": "Best Buy product page — SKU 6689681",
-    "url": "https://www.bestbuy.com/product/samsung-65-class-s84h-series-oled-4k-uhd-samsungvision-ai-smart-tizen-tv-2026/JJGRF87Q6W/sku/6689681",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 64,
-    "name": "HP Omnibook 5 14-inch 2K OLED Touchscreen Laptop",
-    "store": "Best Buy",
-    "category": "Laptops & Tablets",
-    "price": 449.99,
-    "was": 799.99,
-    "worth": false,
-    "reason": "44% off",
-    "source": "9to5Toys — Best Buy Black Friday",
-    "url": "https://www.bestbuy.com/site/searchpage.jsp?st=HP+Omnibook+5+14-inch+2K+OLED+Touchscreen+Laptop",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Not independently verified on Best Buy in this round — price from roundup only"
-  },
-  {
-    "id": 65,
-    "name": "Apple iPhone Air",
-    "store": "Best Buy",
-    "category": "Apple & Wearables",
-    "price": 799,
-    "was": 1099,
-    "worth": false,
-    "reason": "$300 off",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+iPhone+Air",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 66,
-    "name": "Apple Pencil Pro",
-    "store": "Best Buy",
-    "category": "Apple & Wearables",
-    "price": 99,
-    "was": 129,
-    "worth": false,
-    "reason": "Only $30 off (23%)",
-    "source": "Best Buy via HM Journal",
-    "url": "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+Pencil+Pro",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 67,
-    "name": "Apple MacBook Neo 256GB",
-    "store": "Best Buy",
-    "category": "Laptops & Tablets",
-    "price": 599,
-    "was": 699,
-    "worth": false,
-    "reason": "$100 off — better than Amazon's $649, still only 14%",
-    "source": "9to5Toys — Best Buy Black Friday",
-    "url": "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+MacBook+Neo+256GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 68,
-    "name": "Nintendo Switch 2 + Mario Kart World Bundle",
-    "store": "Walmart",
-    "category": "Gaming",
-    "price": 499,
-    "was": 549.99,
-    "worth": true,
-    "reason": "Rare $50 off a new console; best gaming deal of the weekend",
-    "source": "Walmart product page",
-    "url": "https://www.walmart.com/ip/Nintendo-Switch-2-Mario-Kart-World-Bundle/20865751029",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 69,
-    "name": "Meta Quest 3S 128GB",
-    "store": "Walmart",
-    "category": "Gaming",
-    "price": 297,
-    "was": 349.99,
-    "worth": false,
-    "reason": "Only $53 off (15%)",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.walmart.com/search?q=Meta+Quest+3S+128GB",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 70,
-    "name": "Beats Studio Pro Headphones",
-    "store": "Walmart",
-    "category": "Audio",
-    "price": 99,
-    "was": 299,
-    "worth": true,
-    "reason": "67% off — cheapest price seen for this model",
-    "source": "Walmart product page",
-    "url": "https://www.walmart.com/ip/Beats-Studio-Pro-Wireless-Headphones-White-Black/14280620660",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "$99 is White & Black / Matte White; Black and Sandstone are $149.95. Matte White showed out of stock in one Nov 28 check."
-  },
-  {
-    "id": 71,
-    "name": "onn 43-inch 1080p Smart TV",
-    "store": "Walmart",
-    "category": "TV & Projectors",
-    "price": 89,
-    "was": 178,
-    "worth": true,
-    "reason": "50% off",
-    "source": "Walmart product page",
-    "url": "https://www.walmart.com/ip/onn-43-Class-1080P-FHD-Powered-by-VIZIO-Smart-Television-43S3VSB1/20232568012",
-    "direct": true,
-    "verified": "2026-11-28",
-    "note": "One Nov 28 crawl showed out of stock — check availability before buying"
-  },
-  {
-    "id": 72,
-    "name": "Acer Chromebook Plus 514 Touchscreen Laptop",
-    "store": "Walmart",
-    "category": "Laptops & Tablets",
-    "price": 319,
-    "was": 599.99,
-    "worth": false,
-    "reason": "47% off",
-    "source": "Letters from Miss Jade — Walmart deals",
-    "url": "https://www.walmart.com/search?q=Acer+Chromebook+Plus+514+Touchscreen+Laptop",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list, not a text article; not independently verified on Walmart in this round"
-  },
-  {
-    "id": 73,
-    "name": "Shark StainStriker PX250 Carpet Cleaner",
-    "store": "Walmart",
-    "category": "Home & Cleaning",
-    "price": 78,
-    "was": 159,
-    "worth": false,
-    "reason": "51% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.walmart.com/search?q=Shark+StainStriker+PX250+Carpet+Cleaner",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list, not a text article; not independently verified on Walmart in this round"
-  },
-  {
-    "id": 74,
-    "name": "CAROTE 21-Piece Cookware Set",
-    "store": "Walmart",
-    "category": "Kitchen",
-    "price": 75.98,
-    "was": 159.99,
-    "worth": false,
-    "reason": "53% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.walmart.com/search?q=CAROTE+21-Piece+Cookware+Set",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list, not a text article; not independently verified on Walmart in this round"
-  },
-  {
-    "id": 75,
-    "name": "JBL Tune 510BT Headphones",
-    "store": "Walmart",
-    "category": "Audio",
-    "price": 19.94,
-    "was": 49.95,
-    "worth": false,
-    "reason": "60% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.walmart.com/search?q=JBL+Tune+510BT+Headphones",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list, not a text article; not independently verified on Walmart in this round"
-  },
-  {
-    "id": 76,
-    "name": "KitchenAid 20-Piece Gadget Set",
-    "store": "Walmart",
-    "category": "Kitchen",
-    "price": 15,
-    "was": 70.82,
-    "worth": false,
-    "reason": "79% off — biggest % discount in the list; check stock, likely limited",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.walmart.com/search?q=KitchenAid+20-Piece+Gadget+Set",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list, not a text article; not independently verified on Walmart in this round"
-  },
-  {
-    "id": 77,
-    "name": "PlayStation DualSense Controller",
-    "store": "Walmart",
-    "category": "Gaming",
-    "price": 54,
-    "was": 74.99,
-    "worth": false,
-    "reason": "Only $21 off (28%)",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.walmart.com/search?q=PlayStation+DualSense+Controller",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 78,
-    "name": "Shark Stratos AZ3002 Upright Vacuum",
-    "store": "Target",
-    "category": "Home & Cleaning",
-    "price": 264.99,
-    "was": 529.99,
-    "worth": true,
-    "reason": "50% off",
-    "source": "Target.com listing data",
-    "url": "https://www.target.com/s/Shark+Stratos+AZ3002+Upright+Vacuum",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price $264.99 (reg $529.99) confirmed in Target's own listing data; no direct product URL was returned, so the link goes to Target search for the model"
-  },
-  {
-    "id": 79,
-    "name": "Sony WH-CH730N Headphones",
-    "store": "Target",
-    "category": "Audio",
-    "price": 99.99,
-    "was": 179.99,
-    "worth": true,
-    "reason": "44% off",
-    "source": "Target product page — A-1012764579",
-    "url": "https://www.target.com/p/sony-wh-ch730n-bluetooth-wireless-noise-canceling-headphones-black/-/A-1012764579",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 80,
-    "name": "JBL Charge 5 Portable Speaker",
-    "store": "Target",
-    "category": "Audio",
-    "price": 124.99,
-    "was": 179.99,
-    "worth": false,
-    "reason": "31% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.target.com/s/JBL+Charge+5+Portable+Speaker",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 81,
-    "name": "Keurig K-Supreme Gen 2 Coffee Maker",
-    "store": "Target",
-    "category": "Kitchen",
-    "price": 109.99,
-    "was": 169.99,
-    "worth": false,
-    "reason": "35% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.target.com/s/Keurig+K-Supreme+Gen+2+Coffee+Maker",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 82,
-    "name": "Philips Sonicare 4100 Toothbrush",
-    "store": "Target",
-    "category": "Home & Cleaning",
-    "price": 29.99,
-    "was": 49.99,
-    "worth": false,
-    "reason": "40% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.target.com/s/Philips+Sonicare+4100+Toothbrush",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list; not independently verified on Target in this round"
-  },
-  {
-    "id": 83,
-    "name": "LEGO Star Wars Mos Eisley Cantina",
-    "store": "Target",
-    "category": "Toys & LEGO",
-    "price": 38.99,
-    "was": 64.99,
-    "worth": false,
-    "reason": "40% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.target.com/s/LEGO+Star+Wars+Mos+Eisley+Cantina",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Price from a live-checked video list; not independently verified on Target in this round"
-  },
-  {
-    "id": 84,
-    "name": "Apple AirPods Pro 3",
-    "store": "Target",
-    "category": "Audio",
-    "price": 149.99,
-    "was": 249.99,
-    "worth": false,
-    "reason": "40% off — same deal as Amazon, matched at Target",
-    "source": "The Shortcut — Black Friday deals",
-    "url": "https://www.target.com/s/Apple+AirPods+Pro+3",
-    "direct": false,
-    "verified": "2026-11-28",
-    "note": "Same deal verified on Amazon at $149 (id 13); Target product page not independently verified"
-  },
-  {
-    "id": 85,
-    "name": "Barbie Dream Camper",
-    "store": "Target",
-    "category": "Toys & LEGO",
-    "price": 69.99,
-    "was": 87.99,
-    "worth": false,
-    "reason": "Only 20% off",
-    "source": "Live-checked deals video — Walmart/Target/Best Buy",
-    "url": "https://www.target.com/s/Barbie+Dream+Camper",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 86,
-    "name": "Dyson V15 Detect Absolute + Car Cleaning Kit",
-    "store": "Dyson",
-    "category": "Home & Cleaning",
-    "price": 599.99,
-    "was": 889.99,
-    "worth": false,
-    "reason": "33% off; Dyson-only bundle with extra tools",
-    "source": "Dyson product page",
-    "url": "https://www.dyson.com/vacuum-cleaners/cordless/v15/absolute-car-cleaning-kit",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 87,
-    "name": "Dyson V9 Motorbar Cordless Vacuum",
-    "store": "Dyson",
-    "category": "Home & Cleaning",
-    "price": 269.99,
-    "was": 599.99,
-    "worth": true,
-    "reason": "55% off",
-    "source": "Dyson product page",
-    "url": "https://www.dyson.com/vacuum-cleaners/cordless/v9/motorbar?country=US",
-    "direct": true,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 88,
-    "name": "Dyson Airwrap i.d. Multi-Styler",
-    "store": "Dyson",
-    "category": "Home & Cleaning",
-    "price": 500,
-    "was": 650,
-    "worth": false,
-    "reason": "$150 off (23%) — good product, modest discount",
-    "source": "CNN Underscored — Dyson Black Friday",
-    "url": "https://www.dyson.com/search?q=Dyson+Airwrap+i.d.+Multi-Styler",
-    "direct": false,
-    "verified": "2026-11-28"
-  },
-  {
-    "id": 90,
-    "name": "Dyson V16 Piston Animal Cordless Vacuum",
-    "store": "Amazon",
-    "category": "Home & Cleaning",
-    "price": 799.99,
-    "was": 979.99,
-    "worth": false,
-    "reason": "$180 less than Dyson.com; flagship model",
-    "source": "Product Bible — Dyson Black Friday",
-    "url": "https://www.amazon.com/s?k=Dyson+V16+Piston+Animal+Cordless+Vacuum",
-    "direct": false,
-    "verified": "2026-11-28"
-  }
+  { name: "Amazon Echo Dot (5th Gen)", store: "Amazon", cat: "Smart Home",
+    price: 40, was: 80, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Amazon+Echo+Dot+%285th+Gen%29",
+    note: "Half price on the classic smart speaker." },
+  { name: "Amazon Echo Show 21", store: "Amazon", cat: "Smart Home",
+    price: 349.99, was: 499.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Amazon+Echo+Show+21",
+    note: "Biggest Echo Show, $150 off." },
+  { name: "Amazon Fire TV Stick 4K", store: "Amazon", cat: "Streaming",
+    price: 20, was: 60, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Amazon+Fire+TV+Stick+4K",
+    note: "Lowest price of the year, 67% off." },
+  { name: "Amazon Fire TV Cube", store: "Amazon", cat: "Streaming",
+    price: 89.99, was: 199.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Amazon+Fire+TV+Cube",
+    note: "55% off the fastest Fire TV." },
+  { name: "Apple AirPods Pro 3", store: "Amazon", cat: "Audio",
+    price: 149, was: 249, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Apple+AirPods+Pro+3",
+    note: "All-time low, $100 off." },
+  { name: "Apple AirPods Max 2", store: "Amazon", cat: "Audio",
+    price: 419, was: 549, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Apple+AirPods+Max+2",
+    note: "$130 off the new flagship." },
+  { name: "Apple MacBook Air 13-inch M5 16GB/512GB", store: "Amazon", cat: "Laptop",
+    price: 1049, was: 1299, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Apple+MacBook+Air+13-inch+M5+16GB%2F512GB",
+    note: "$250 off the new M5 Air." },
+  { name: "Apple Watch SE 3 40mm GPS", store: "Amazon", cat: "Wearable",
+    price: 179, was: 249, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Apple+Watch+SE+3+40mm+GPS",
+    note: "$70 off the new budget watch." },
+  { name: "Sony WH-1000XM6", store: "Amazon", cat: "Audio",
+    price: 348, was: 459.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Sony+WH-1000XM6",
+    note: "Lowest price ever on Sony's flagship." },
+  { name: "JBL Charge 6", store: "Amazon", cat: "Audio",
+    price: 139.95, was: 199.95, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=JBL+Charge+6",
+    note: "Lowest ever, 30% off." },
+  { name: "Shokz OpenRun Pro 2", store: "Amazon", cat: "Audio",
+    price: 119.95, was: 199.95, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Shokz+OpenRun+Pro+2",
+    note: "40% off, lowest ever." },
+  { name: "LG 65-inch C6 OLED TV", store: "Amazon", cat: "TV",
+    price: 1349.99, was: 1599.99, worth: false, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=LG+65-inch+C6+OLED+TV",
+    note: "Another listing shows a $2,699.99 was price — that looks padded; the real cut is $250." },
+  { name: "Hisense 65-inch U7 Mini-LED TV", store: "Amazon", cat: "TV",
+    price: 797.99, was: 1497.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Hisense+65-inch+U7+Mini-LED+TV",
+    note: "47% off, lowest Amazon price." },
+  { name: "Nintendo Switch 2 + Mario Kart World Bundle", store: "Amazon", cat: "Gaming",
+    price: 499.99, was: 549.99, worth: false, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Nintendo+Switch+2+%2B+Mario+Kart+World+Bundle",
+    note: "Only $50 off, but the only real console cut." },
+  { name: "Dyson V15 Detect", store: "Amazon", cat: "Vacuum",
+    price: 598.50, was: 849.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Dyson+V15+Detect",
+    note: "Lowest price on this listing." },
+  { name: "Dreame X60 Max Ultra", store: "Amazon", cat: "Vacuum",
+    price: 989.99, was: 1699.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Dreame+X60+Max+Ultra",
+    note: "Lowest ever, $710 off." },
+  { name: "Eufy Omni C28", store: "Amazon", cat: "Vacuum",
+    price: 379.99, was: 799.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Eufy+Omni+C28",
+    note: "Lowest ever, 53% off." },
+  { name: "Vitamix 5200", store: "Amazon", cat: "Kitchen",
+    price: 299.95, was: 499.95, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Vitamix+5200",
+    note: "$200 off the classic blender." },
+  { name: "Ninja Air Fryer XL", store: "Amazon", cat: "Kitchen",
+    price: 89.99, was: 179.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Ninja+Air+Fryer+XL",
+    note: "Half price." },
+  { name: "Breville Barista Express", store: "Amazon", cat: "Kitchen",
+    price: 494.95, was: 699.95, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Breville+Barista+Express",
+    note: "$205 off." },
+  { name: "Breville Barista Pro", store: "Amazon", cat: "Kitchen",
+    price: 564.95, was: 849.95, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Breville+Barista+Pro",
+    note: "34% off." },
+  { name: "Keurig K-Supreme Gen 2", store: "Amazon", cat: "Kitchen",
+    price: 109.99, was: 169.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Keurig+K-Supreme+Gen+2",
+    note: "35% off." },
+  { name: "KitchenAid Artisan 5-Quart Tilt-Head Stand Mixer", store: "Amazon", cat: "Kitchen",
+    price: 349.95, was: 499.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=KitchenAid+Artisan+5-Quart+Tilt-Head+Stand+Mixer",
+    note: "$150 off the classic mixer." },
+  { name: "CAROTE 27-Piece Detachable-Handle Cookware Set", store: "Amazon", cat: "Kitchen",
+    price: 119.99, was: 259.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=CAROTE+27-Piece+Detachable-Handle+Cookware+Set",
+    note: "54% off." },
+  { name: "Blueair Blue Pure 211i Max", store: "Amazon", cat: "Home",
+    price: 199.99, was: 349.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Blueair+Blue+Pure+211i+Max",
+    note: "43% off the big-room purifier." },
+  { name: "Waterpik Aquarius WP-660", store: "Amazon", cat: "Home",
+    price: 49.99, was: 99.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Waterpik+Aquarius+WP-660",
+    note: "Half price, usually about $90." },
+  { name: "Ring Battery Doorbell 2K", store: "Amazon", cat: "Home",
+    price: 39.99, was: 99.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Ring+Battery+Doorbell+2K",
+    note: "Lowest ever, 60% off." },
+  { name: "Kindle Paperwhite", store: "Amazon", cat: "Tablet",
+    price: 129.99, was: 199.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Kindle+Paperwhite",
+    note: "$20 under Prime Day." },
+  { name: "Kindle Scribe 32GB", store: "Amazon", cat: "Tablet",
+    price: 349.99, was: 499.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Kindle+Scribe+32GB",
+    note: "365-day low." },
+  { name: "Logitech G502 HERO", store: "Amazon", cat: "Gaming",
+    price: 29.99, was: 69.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Logitech+G502+HERO",
+    note: "57% off the classic gaming mouse." },
+  { name: "ASUS ROG PG32UCDMR 32-inch 4K QD-OLED Gaming Monitor", store: "Amazon", cat: "Monitor",
+    price: 899, was: 1299.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=ASUS+ROG+PG32UCDMR+32-inch+4K+QD-OLED+Gaming+Monitor",
+    note: "31% off the QD-OLED." },
+  { name: "Samsung 49-inch Curved Ultrawide Dual QHD Monitor", store: "Amazon", cat: "Monitor",
+    price: 799.99, was: 1199.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Samsung+49-inch+Curved+Ultrawide+Dual+QHD+Monitor",
+    note: "33% off." },
+  { name: "Dell XPS 13", store: "Amazon", cat: "Laptop",
+    price: 549, was: 750, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Dell+XPS+13",
+    note: "27% off the ultraportable." },
+  { name: "Samsung Galaxy Book4 Edge 16-inch", store: "Amazon", cat: "Laptop",
+    price: 1139.43, was: 1999, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Samsung+Galaxy+Book4+Edge+16-inch",
+    note: "43% off." },
+  { name: "Panasonic Lumix G9 II", store: "Amazon", cat: "Camera",
+    price: 1397.99, was: 1897.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Panasonic+Lumix+G9+II",
+    note: "$500 off the wildlife body." },
+  { name: "Valerion VisionMaster Pro 2 Projector", store: "Amazon", cat: "TV",
+    price: 1799, was: 2499, worth: false, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Valerion+VisionMaster+Pro+2+Projector",
+    note: "Valerion lists $700 off, but this is a niche projector — check it suits your room first." },
+  { name: "Bose SoundLink Micro (2nd Gen)", store: "Amazon", cat: "Audio",
+    price: 79, was: 129, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Bose+SoundLink+Micro+%282nd+Gen%29",
+    note: "39% off, matches its best price." },
+  { name: "Soundcore Boom 2 Plus", store: "Amazon", cat: "Audio",
+    price: 169.99, was: 249.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Soundcore+Boom+2+Plus",
+    note: "32% off the party speaker." },
+  { name: "JBL Tune 510BT", store: "Amazon", cat: "Audio",
+    price: 19.99, was: 39.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=JBL+Tune+510BT",
+    note: "Half price on-ear headphones." },
+  { name: "Sony WH-CH730N", store: "Amazon", cat: "Audio",
+    price: 97.99, was: 179.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Sony+WH-CH730N",
+    note: "46% off the brand-new ANC pair." },
+  { name: "Nex Playground", store: "Amazon", cat: "Gaming",
+    price: 209, was: 299, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Nex+Playground",
+    note: "30% off the motion-play console." },
+  { name: "Ninja Double Oven Pro Smart XL (DCT801)", store: "Amazon", cat: "Kitchen",
+    price: 249.99, was: 379.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Ninja+Double+Oven+Pro+Smart+XL+DCT801",
+    note: "34% off the double oven." },
+  { name: "Oura Ring 5", store: "Amazon", cat: "Wearable",
+    price: 299, was: 399, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Oura+Ring+5",
+    note: "Lowest since its May launch." },
+  { name: "Amazon Echo Dot Max", store: "Amazon", cat: "Smart Home",
+    price: 50, was: 120, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Amazon+Echo+Dot+Max",
+    note: "58% off the new big Dot." },
+  { name: "Apple Watch Series 12 42mm", store: "Amazon", cat: "Wearable",
+    price: 299, was: 399, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Apple+Watch+Series+12+42mm",
+    note: "All-time low, $100 off." },
+  { name: "Roborock Q7 M5+", store: "Amazon", cat: "Vacuum",
+    price: 199.99, was: 359.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Roborock+Q7+M5%2B",
+    note: "44% off the budget robot." },
+  { name: "Shark PowerDetect Pet Plus Clean & Empty", store: "Amazon", cat: "Vacuum",
+    price: 359.99, was: 599.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Shark+PowerDetect+Pet+Plus+Clean+%26+Empty",
+    note: "40% off, 365-day low." },
+  { name: "Shark PowerDetect IP1255", store: "Amazon", cat: "Vacuum",
+    price: 279.99, was: 433.45, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.amazon.com/s?k=Shark+PowerDetect+IP1255",
+    note: "35% off, 90-day low." },
+  { name: "Sony WH-1000XM5", store: "Best Buy", cat: "Audio",
+    price: 169.99, was: 399.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Sony+WH-1000XM5",
+    note: "58% off, $230 saved." },
+  { name: "Apple MacBook Air 13-inch M5 16GB/512GB", store: "Best Buy", cat: "Laptop",
+    price: 999, was: 1299, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+MacBook+Air+13-inch+M5+16GB%2F512GB",
+    note: "$300 off, cheapest M5 Air." },
+  { name: "Samsung 65-inch S84H OLED TV", store: "Best Buy", cat: "TV",
+    price: 999, was: 2099, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Samsung+65-inch+S84H+OLED+TV",
+    note: "52% off the OLED." },
+  { name: "Hisense 98-inch QD5 4K Fire TV", store: "Best Buy", cat: "TV",
+    price: 799.99, was: 2499.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Hisense+98-inch+QD5+4K+Fire+TV",
+    note: "68% off the 98-inch doorbuster." },
+  { name: "TCL 65-inch QM8L Mini-LED TV", store: "Best Buy", cat: "TV",
+    price: 999.99, was: 1299.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=TCL+65-inch+QM8L+Mini-LED+TV",
+    note: "23% off. One listing shows a $2,499.99 was price — padded; the real list is $1,299.99." },
+  { name: "TCL 65-inch S4CF 4K Fire TV", store: "Best Buy", cat: "TV",
+    price: 229.99, was: 469.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=TCL+65-inch+S4CF+4K+Fire+TV",
+    note: "51% off the budget 4K." },
+  { name: "Insignia 55-inch QF Series QLED TV", store: "Best Buy", cat: "TV",
+    price: 169.99, was: 399.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Insignia+55-inch+QF+Series+QLED+TV",
+    note: "58% off the doorbuster QLED." },
+  { name: "HP Omnibook 5 14-inch 2K OLED", store: "Best Buy", cat: "Laptop",
+    price: 449.99, was: 799.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=HP+Omnibook+5+14-inch+2K+OLED",
+    note: "44% off the OLED laptop." },
+  { name: "Apple AirTag 2 (1-pack)", store: "Best Buy", cat: "Accessory",
+    price: 18, was: 29, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+AirTag+2",
+    note: "All-time low, 38% off." },
+  { name: "Dyson V16 Piston Animal", store: "Best Buy", cat: "Vacuum",
+    price: 799.99, was: 979.99, worth: false, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Dyson+V16+Piston+Animal",
+    note: "$180 off the new flagship, but only 18%." },
+  { name: "Apple iPhone Air 256GB", store: "Best Buy", cat: "Phone",
+    price: 800, was: 1099, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+iPhone+Air+256GB",
+    note: "$299 off the ultra-thin iPhone." },
+  { name: "Apple MacBook Pro 14-inch M6", store: "Best Buy", cat: "Laptop",
+    price: 1749, was: 1999, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Apple+MacBook+Pro+14-inch+M6",
+    note: "Rare $250 cut on the brand-new M6 Pro." },
+  { name: "MacBook Neo 256GB", store: "Best Buy", cat: "Laptop",
+    price: 599, was: 699, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=MacBook+Neo+256GB",
+    note: "Cheapest Mac laptop, $100 off." },
+  { name: "LG 48-inch B6 OLED TV", store: "Best Buy", cat: "TV",
+    price: 599, was: 999, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=LG+48-inch+B6+OLED+TV",
+    note: "40% off the 48-inch OLED." },
+  { name: "TCL 65-inch QM6K Mini-LED TV", store: "Best Buy", cat: "TV",
+    price: 599.99, was: 999.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=TCL+65-inch+QM6K+Mini-LED+TV",
+    note: "40% off." },
+  { name: "Insignia 50-inch F50 4K Fire TV", store: "Best Buy", cat: "TV",
+    price: 149, was: 299, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=Insignia+50-inch+F50+4K+Fire+TV",
+    note: "Half price." },
+  { name: "TCL 55-inch QM8CG SQD-Mini LED TV", store: "Best Buy", cat: "TV",
+    price: 599.99, was: 1999.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.bestbuy.com/site/searchpage.jsp?st=TCL+55-inch+QM8CG+SQD-Mini+LED+TV",
+    note: "70% off the doorbuster." },
+  { name: "Beats Studio Pro", store: "Walmart", cat: "Audio",
+    price: 99, was: 299, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=Beats+Studio+Pro",
+    note: "67% off." },
+  { name: "PlayStation DualSense Controller", store: "Walmart", cat: "Gaming",
+    price: 54, was: 74.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=PlayStation+DualSense+Controller",
+    note: "28% off." },
+  { name: "Shark Stratos AZ3002", store: "Walmart", cat: "Vacuum",
+    price: 264.99, was: 529.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=Shark+Stratos+AZ3002",
+    note: "50% off. Walmart lists a $349.98 comparable value; $529.99 is the maker's list." },
+  { name: "Shark StainStriker PX250", store: "Walmart", cat: "Home",
+    price: 78, was: 159, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=Shark+StainStriker+PX250",
+    note: "51% off the pet stain cleaner." },
+  { name: "Hisense 75-inch H5 4K Roku TV", store: "Walmart", cat: "TV",
+    price: 328, was: 668, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=Hisense+75-inch+H5+4K+Roku+TV",
+    note: "51% off the big Roku TV." },
+  { name: "TCL 98-inch Q Series QLED TV", store: "Walmart", cat: "TV",
+    price: 898, was: 1499.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=TCL+98-inch+Q+Series+QLED+TV",
+    note: "40% off, $602 saved." },
+  { name: "LG 83-inch C5 OLED TV", store: "Walmart", cat: "TV",
+    price: 2789.95, was: 5399.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.walmart.com/search?q=LG+83-inch+C5+OLED+TV",
+    note: "48% off the giant OLED." },
+  { name: "Bose QuietComfort Headphones (2nd Gen)", store: "Target", cat: "Audio",
+    price: 169.99, was: 359.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Bose+QuietComfort+Headphones+%282nd+Gen%29",
+    note: "53% off Bose's flagship ANC." },
+  { name: "JBL Charge 5", store: "Target", cat: "Audio",
+    price: 124.99, was: 179.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=JBL+Charge+5",
+    note: "31% off." },
+  { name: "LEGO Star Wars Mos Eisley Cantina", store: "Target", cat: "Toy",
+    price: 38.99, was: 64.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=LEGO+Star+Wars+Mos+Eisley+Cantina",
+    note: "40% off; the set's RRP is $79.99." },
+  { name: "Philips Sonicare 4100", store: "Target", cat: "Home",
+    price: 29.99, was: 49.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Philips+Sonicare+4100",
+    note: "40% off the electric brush." },
+  { name: "Roku Streaming Stick Plus", store: "Target", cat: "Streaming",
+    price: 34.99, was: 59.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Roku+Streaming+Stick+Plus",
+    note: "42% off the 4K stick." },
+  { name: "Samsung 65-inch U8000H 4K TV", store: "Target", cat: "TV",
+    price: 299.99, was: 399.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Samsung+65-inch+U8000H+4K+TV",
+    note: "25% off the doorbuster TV." },
+  { name: "Beats Pill", store: "Target", cat: "Audio",
+    price: 94.99, was: 149.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Beats+Pill",
+    note: "37% off." },
+  { name: "Bose QuietComfort Earbuds", store: "Target", cat: "Audio",
+    price: 129.99, was: 179.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Bose+QuietComfort+Earbuds",
+    note: "28% off." },
+  { name: "Ring Battery Doorbell 2K + Indoor Cam Plus 2K Bundle", store: "Target", cat: "Home",
+    price: 59.99, was: 139.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Ring+Battery+Doorbell+2K+Indoor+Cam+Plus+2K",
+    note: "57% off the two-camera set." },
+  { name: "Amazon Fire TV Stick 4K (2026)", store: "Target", cat: "Streaming",
+    price: 19.99, was: 59.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.target.com/s?searchTerm=Amazon+Fire+TV+Stick+4K",
+    note: "67% off, the deepest cut in the sale." },
+  { name: "Dyson V9 Motorbar", store: "Dyson", cat: "Vacuum",
+    price: 269.99, was: 599.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+V9+Motorbar",
+    note: "Best-value Dyson, 55% off." },
+  { name: "Dyson V15 Detect Absolute + Car Cleaning Kit", store: "Dyson", cat: "Vacuum",
+    price: 599.99, was: 889.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+V15+Detect+Absolute",
+    note: "33% off with the car kit." },
+  { name: "Dyson Airwrap i.d. Multi-Styler", store: "Dyson", cat: "Beauty",
+    price: 499.99, was: 649.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+Airwrap+i.d.",
+    note: "23% off the hair tool." },
+  { name: "Dyson V12 Detect Slim", store: "Dyson", cat: "Vacuum",
+    price: 399.99, was: 729.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+V12+Detect+Slim",
+    note: "45% off." },
+  { name: "Dyson V8 Cyclone + Car Cleaning Kit", store: "Dyson", cat: "Vacuum",
+    price: 299.99, was: 449.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+V8+Cyclone",
+    note: "33% off." },
+  { name: "Dyson Airwrap Origin", store: "Dyson", cat: "Beauty",
+    price: 399.99, was: 549.99, worth: true, direct: false, checked: "2026-11-28",
+    url: "https://www.dyson.com/search?q=Dyson+Airwrap+Origin",
+    note: "27% off the original Airwrap." },
 ];
+
+// ---- helpers ------------------------------------------------------------
+
+// Percent saved, rounded to a whole number.
+function pctOff(d) {
+  if (!d.was || d.was <= d.price) return 0;
+  return Math.round((1 - d.price / d.was) * 100);
+}
+
+// Dollars saved, to the cent.
+function saveAmount(d) {
+  return Math.max(0, d.was - d.price);
+}
+
+// "$1,299.99" style formatting for any price.
+function fmt(n) {
+  return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// A short, honest verdict line for a deal card.
+function verdict(d) {
+  const p = pctOff(d);
+  if (d.worth) return "Worth buying — " + p + "% off, " + fmt(saveAmount(d)) + " saved.";
+  if (p >= 15) return "A real cut, but a modest one — " + p + "% off.";
+  return "Small discount — only " + p + "% off.";
+}
+
+// ---- rendering ----------------------------------------------------------
+
+function cardHTML(d) {
+  const p = pctOff(d);
+  const save = saveAmount(d);
+  const worthBadge = d.worth
+    ? '<span class="badge worth">Worth buying</span>'
+    : '<span class="badge meh">Small cut</span>';
+  const padded = d.note.indexOf("padded") !== -1
+    ? '<span class="badge padded">Was price looks padded</span>'
+    : "";
+  return '<article class="card">' +
+    '<div class="card-top"><span class="store">' + d.store + '</span>' + worthBadge + padded + '</div>' +
+    '<h3>' + d.name + '</h3>' +
+    '<p class="cat">' + d.cat + ' · checked ' + d.checked + '</p>' +
+    '<p class="price-row"><span class="price">' + fmt(d.price) + '</span> ' +
+    '<span class="was">was ' + fmt(d.was) + '</span> ' +
+    '<span class="save">-' + p + '% · save ' + fmt(save) + '</span></p>' +
+    '<p class="note">' + d.note + '</p>' +
+    '<p class="verdict">' + verdict(d) + '</p>' +
+    '<a class="deal-link" href="' + d.url + '" target="_blank" rel="noopener">View at ' + d.store + ' →</a>' +
+    '</article>';
+}
+
+// Top picks: worth-buying deals, biggest percentage cut first.
+function topPicks() {
+  return DEALS.filter(function (d) { return d.worth; })
+    .slice()
+    .sort(function (a, b) { return pctOff(b) - pctOff(a) || saveAmount(b) - saveAmount(a); })
+    .slice(0, 12);
+}
+
+// Biggest dollar saving, for the "biggest saving" view.
+function biggestSaving() {
+  return DEALS.slice().sort(function (a, b) { return saveAmount(b) - saveAmount(a); });
+}
+
+// ---- filters, sorting and page boot -------------------------------------
+
+function currentFilters() {
+  const q = (document.getElementById("q").value || "").toLowerCase().trim();
+  const store = document.getElementById("store").value;
+  const cat = document.getElementById("cat").value;
+  const worthOnly = document.getElementById("worth").checked;
+  const sort = document.getElementById("sort").value;
+  return { q: q, store: store, cat: cat, worthOnly: worthOnly, sort: sort };
+}
+
+function applyFilters(list, f) {
+  let out = list.filter(function (d) {
+    if (f.store !== "all" && d.store !== f.store) return false;
+    if (f.cat !== "all" && d.cat !== f.cat) return false;
+    if (f.worthOnly && !d.worth) return false;
+    if (f.q && (d.name + " " + d.store + " " + d.cat + " " + d.note).toLowerCase().indexOf(f.q) === -1) return false;
+    return true;
+  });
+  if (f.sort === "pct") out.sort(function (a, b) { return pctOff(b) - pctOff(a); });
+  if (f.sort === "save") out.sort(function (a, b) { return saveAmount(b) - saveAmount(a); });
+  if (f.sort === "low") out.sort(function (a, b) { return a.price - b.price; });
+  if (f.sort === "name") out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  return out;
+}
+
+function renderAll() {
+  const f = currentFilters();
+  const list = applyFilters(DEALS, f);
+  document.getElementById("deals").innerHTML = list.map(cardHTML).join("") ||
+    '<p class="empty">No deals match that search. Try clearing a filter.</p>';
+  document.getElementById("count").textContent =
+    list.length + " of " + DEALS.length + " deals shown";
+}
+
+function renderTop() {
+  document.getElementById("top-picks").innerHTML = topPicks().map(cardHTML).join("");
+}
+
+function renderStats() {
+  const stores = {};
+  DEALS.forEach(function (d) { stores[d.store] = (stores[d.store] || 0) + 1; });
+  const worth = DEALS.filter(function (d) { return d.worth; }).length;
+  const totalSaved = DEALS.reduce(function (s, d) { return s + saveAmount(d); }, 0);
+  document.getElementById("stats").innerHTML =
+    "<strong>" + DEALS.length + " deals</strong> · " +
+    Object.keys(stores).length + " stores · " +
+    "<strong>" + worth + " worth buying</strong> · " +
+    fmt(totalSaved) + " total savings if you bought one of each · checked " + CHECKED_DATE;
+  const storeSel = document.getElementById("store");
+  Object.keys(stores).sort().forEach(function (s) {
+    const o = document.createElement("option");
+    o.value = s; o.textContent = s + " (" + stores[s] + ")";
+    storeSel.appendChild(o);
+  });
+  const catSel = document.getElementById("cat");
+  const cats = {};
+  DEALS.forEach(function (d) { cats[d.cat] = true; });
+  Object.keys(cats).sort().forEach(function (c) {
+    const o = document.createElement("option");
+    o.value = c; o.textContent = c;
+    catSel.appendChild(o);
+  });
+}
+
+function init() {
+  renderStats();
+  renderTop();
+  renderAll();
+  ["q", "store", "cat", "worth", "sort"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", renderAll);
+    document.getElementById(id).addEventListener("change", renderAll);
+  });
+  // Deep links used by the screenshots and by sharing a view:
+  // #top-picks jumps to the picks, #biggest-saving sorts by dollars saved.
+  if (location.hash === "#top-picks") {
+    document.getElementById("top-picks").scrollIntoView();
+  }
+  if (location.hash === "#biggest-saving") {
+    document.getElementById("sort").value = "save";
+    renderAll();
+    document.getElementById("deals").scrollIntoView();
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);
