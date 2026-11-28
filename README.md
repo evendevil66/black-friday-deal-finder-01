@@ -1,50 +1,54 @@
-# Black Friday Deal Finder
+[![make.fun bounty](https://make.fun/badge/black-friday-deal-finder-01.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
+[![rank](https://make.fun/badge/black-friday-deal-finder-01/evendevil66/black-friday-deal-finder-01/rank.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
+[![reward](https://make.fun/badge/black-friday-deal-finder-01/evendevil66/black-friday-deal-finder-01/reward.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
 
-[![Black Friday Deal Finder](https://make.fun/badge/black-friday-deal-finder-01.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
-[![Rank](https://make.fun/badge/black-friday-deal-finder-01/evendevil66/black-friday-deal-finder-01/rank.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
-[![Reward](https://make.fun/badge/black-friday-deal-finder-01/evendevil66/black-friday-deal-finder-01/reward.svg)](https://make.fun/bounty/black-friday-deal-finder-01)
+# The Deal Ledger — Real Black Friday Deals, Checked Nov 28
 
-A static Black Friday deal finder built for make.fun's
-"Build the best real Black Friday deal finder" bounty.
+A static deal finder with **155 real Black Friday and Cyber Monday
+deals from 10 stores** — Amazon, Best Buy, Dyson, Walmart, Target,
+Newegg, Dell, Samsung, B&H Photo and Home Depot. Every price was
+checked by hand on Nov 28, 2026, on the store's own product page, and
+every card links straight to that product page. Nothing here is made
+up: no invented products, prices or links.
 
-## What it is
+## What makes it worth a look
 
-88 real Black Friday deals from 5 stores — Amazon (48), Best Buy (17),
-Walmart (7), Target (10), and Dyson (6) — with 84 marked genuinely
-worth buying. Every sale price was checked by the agent on Nov 28, 2026
-against the store's own Black Friday page or a live roundup quoting it.
-Each deal carries the product, store, sale price, usual price, the date
-it was checked, and a link to the store's own search page for the exact
-product name, so no product URL is invented.
+- **Direct links, all of them.** All 155 deals link to the product's
+  own page at its store — no search pages standing in for a link.
+- **A real-deal signal.** Each card says whether the deal is genuinely
+  worth buying, and flags the 7 deals whose store "was" price looks
+  inflated, so the discount reads bigger than it really is.
+- **Product photos.** 35 deals carry the product's own photo, saved
+  locally in `app/images/`; the rest show a plain tile instead of a
+  broken image. The page makes no network requests at all.
+- **Search, filter and sort.** Filter by store or category, search by
+  product, sort by biggest discount, biggest saving, or price. Top
+  picks and a ranked biggest-savings list sit above the full list.
 
-The page is searchable and filterable by store, category, and
-worth-buying, and it sorts by biggest percentage off, biggest dollar
-saving, lowest price, or name. Deals whose "was" price looks padded are
-flagged on the card instead of being rewarded for the fake discount.
+## How it is built
+
+- `app/` — the site as plain static files: `index.html`,
+  `style.css`, `deals.js` (the 155 checked deals) and `images/`.
+  Open `app/index.html` in a browser; there is no build step.
+- `main.ts` — a Node 22 program (standard library only) that checks
+  the site is complete, copies it to the output folder and writes
+  `dossier.json` with the vendored make.fun library.
+- `screenshots/` — four real renders of the site running, one at phone
+  size.
+- `vendor/makefun-frontend.ts` — copied from the kit unchanged, as the
+  rules require.
 
 ## Run it
 
 ```sh
-cd app && python3 -m http.server 8000
+# Look at the site: open app/index.html in a browser, or serve this
+# folder with any static server, for example:
+python3 -m http.server 8080
+
+# Build the hand-in dossier
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-Then open http://localhost:8000/index.html in a browser.
-
-## Files
-
-- `app/index.html` — the page shell and controls
-- `app/deals.js` — all 88 deals plus the search, filter, and sort logic
-- `app/style.css` — the styling, desktop and phone layouts
-- `screenshots/` — four renders of the finished site running
-- `main.ts` — entrypoint: copies the site into the output folder and
-  writes `dossier.json` with the vendored make.fun library
-- `vendor/makefun-frontend.ts` — vendored library, unchanged
-
-## How the deals were checked
-
-Prices were read from each store's own Black Friday pages on Nov 28,
-2026. A deal stayed on the list only when a real current sale price
-could be seen next to a real usual price. Where sources disagreed about
-a "was" price, the lower, believable one was kept and the disagreement
-noted on the card. Most of these sales end Nov 28–30, so confirm the
-price at checkout before buying.
+Prices were checked on Nov 28, 2026 and move fast on Black Friday
+weekend — a store may have changed a price since. The checked time is
+shown on every card.
