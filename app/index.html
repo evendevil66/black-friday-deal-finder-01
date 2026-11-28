@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>True Friday — Real Black Friday Deals, Verified Nov 28, 2026</title>
+<meta name="description" content="89 real Black Friday / Cyber Monday deals verified on 2026-11-28 from Amazon, Best Buy, Walmart, Target and Dyson. Search, filter and sort by discount, saving and store.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Black Friday &middot; Cyber Monday &middot; Verified 28 Nov 2026</p>
+    <h1>True Friday</h1>
+    <p class="sub">Real deals, real prices — no inflated “was” prices dressed up as bargains. Every price below was verified on 28 Nov 2026. Top picks link straight to the store’s product page; other deals link to the store’s search for that exact model. Prices move fast: re-check the store before you pay.</p>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls" aria-label="Search and filter deals">
+    <label class="field grow">Search
+      <input id="q" type="search" placeholder="Try: AirPods, TV, Dyson, LEGO…" autocomplete="off">
+    </label>
+    <label class="field">Category
+      <select id="cat"><option value="">All categories</option></select>
+    </label>
+    <label class="field">Store
+      <select id="store"><option value="">All stores</option></select>
+    </label>
+    <label class="field">Sort by
+      <select id="sort">
+        <option value="discount">Biggest discount %</option>
+        <option value="saving">Biggest saving $</option>
+        <option value="priceAsc">Lowest price</option>
+        <option value="priceDesc">Highest price</option>
+        <option value="worth">Top picks first</option>
+      </select>
+    </label>
+    <label class="check"><input id="worthOnly" type="checkbox"> Top picks only</label>
+    <button id="reset" type="button">Reset</button>
+  </section>
+
+  <p class="hint" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+
+  <section class="notes">
+    <h2>How “worth it” is decided</h2>
+    <p><strong>Top pick</strong> means discount of 40% or more, or the source explicitly called it a lowest-ever / all-time-low price. One exception: the Nintendo Switch 2 bundle — only 9% off, but a rare $50 cut on a brand-new console. Everything else still shows its discount and saving, so you can judge it yourself.</p>
+    <h2>What to double-check</h2>
+    <ul>
+      <li><strong>“Was” prices are list / typical prices from the source.</strong> A 60% cut off a high list price is not the same as 60% off the usual street price. The card’s reason says when a price is a genuine low.</li>
+      <li><strong>Some prices differed between roundups</strong> (for example MacBook Air 13″ and Apple Watch Series 12). Those cards carry a note — treat the range as the deal, not a single exact price. The Hisense 98″ TV is settled: $799.99 at Best Buy, confirmed on Best Buy’s own product page.</li>
+      <li><strong>Links go to the store, never to a roundup.</strong> A “Buy at …” link opens the store’s own product page (verified 28 Nov 2026). A “Search …” link opens the store’s search for that exact model, because no direct product URL could be independently confirmed — open it and check the price on the store page before buying.</li>
+      <li>Best Buy doorbusters mostly end Sat 28 Nov; Walmart / Target sales end Sun 29 Nov; Amazon runs through Mon 30 Nov (Cyber Monday).</li>
+    </ul>
+    <p class="fine">Not affiliated with Amazon, Best Buy, Walmart, Target, Dyson, or any brand listed. Prices are in USD. This page is a static, offline-capable finder: no tracking, no external scripts, fonts or images.</p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap"><p>True Friday · 89 deals · Verified 2026-11-28 · <a href="../DEALS.md">Full source list (DEALS.md)</a></p></div></footer>
+<script src="deals.js"></script>
+<script>
+(function(){
+  const grid=document.getElementById('grid'), count=document.getElementById('count'),
+    q=document.getElementById('q'), cat=document.getElementById('cat'), store=document.getElementById('store'),
+    sort=document.getElementById('sort'), worthOnly=document.getElementById('worthOnly'),
+    stats=document.getElementById('stats');
+  const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const pct=d=>Math.round((1-d.price/d.was)*100);
+  const save=d=>d.was-d.price;
+  const cats=[...new Set(DEALS.map(d=>d.category))].sort();
+  const stores=[...new Set(DEALS.map(d=>d.store))].sort();
+  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cat.appendChild(o);});
+  stores.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;store.appendChild(o);});
+  const top=DEALS.filter(d=>d.worth).length;
+  stats.innerHTML='<span><strong>'+DEALS.length+'</strong> deals</span><span><strong>'+stores.length+'</strong> stores</span><span><strong>'+top+'</strong> top picks</span><span>Verified <strong>28 Nov 2026</strong></span>';
+  function render(){
+    const query=q.value.trim().toLowerCase();
+    let list=DEALS.filter(d=>{
+      if(cat.value&&d.category!==cat.value)return false;
+      if(store.value&&d.store!==store.value)return false;
+      if(worthOnly.checked&&!d.worth)return false;
+      if(query&&!(d.name+' '+d.store+' '+d.category+' '+d.reason).toLowerCase().includes(query))return false;
+      return true;
+    });
+    const s=sort.value;
+    list=list.slice().sort((a,b)=>{
+      if(s==='discount')return pct(b)-pct(a);
+      if(s==='saving')return save(b)-save(a);
+      if(s==='priceAsc')return a.price-b.price;
+      if(s==='priceDesc')return b.price-a.price;
+      if(s==='worth')return (b.worth-a.worth)||(pct(b)-pct(a));
+      return 0;
+    });
+    count.textContent=list.length+' of '+DEALS.length+' deals shown';
+    grid.innerHTML='';
+    if(!list.length){grid.innerHTML='<p class="empty">No deals match. Try clearing a filter.</p>';return;}
+    list.forEach(d=>{
+      const el=document.createElement('article');el.className='card'+(d.worth?' toppick':'');
+      el.innerHTML=
+        '<p class="meta"><span class="store">'+esc(d.store)+'</span><span>'+esc(d.category)+'</span>'+(d.worth?'<span class="badge">★ Top pick</span>':'')+'</p>'+
+        '<h2>'+esc(d.name)+'</h2>'+
+        '<p class="price"><strong>'+money(d.price)+'</strong> <s>'+money(d.was)+'</s> <span class="off">−'+pct(d)+'%, save '+money(save(d))+'</span></p>'+
+        '<p class="reason">'+esc(d.reason)+'</p>'+
+        (d.note?'<p class="note">Note: '+esc(d.note)+'</p>':'')+
+        '<p class="src">Verified '+esc(d.verified)+' · '+esc(d.source)+' · <a href="'+esc(d.url)+'" target="_blank" rel="noopener">'+(d.direct?'Buy at '+esc(d.store):'Search '+esc(d.store))+' ↗</a></p>';
+      grid.appendChild(el);
+    });
+  }
+  function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  [q,cat,store,sort,worthOnly].forEach(el=>el.addEventListener('input',render));
+  document.getElementById('reset').addEventListener('click',()=>{q.value='';cat.value='';store.value='';sort.value='discount';worthOnly.checked=false;render();q.focus();});
+  render();
+})();
+</script>
+</body>
+</html>
